@@ -1,4 +1,3 @@
-import Foundation
 
 /// An animated object evolves over time and has a finite duration
 public protocol Animated: AnyObject {
@@ -196,25 +195,25 @@ public enum AnimationCurve {
             return t < 0.5 ? 8 * t * t * t * t : 1 - 8 * p * p * p * p
             
         case .easeInSine:
-            return 1 - cos((t * .pi) / 2)
+            return 1 - maths.cos((t * .pi) / 2)
         case .easeOutSine:
-            return sin((t * .pi) / 2)
+            return maths.sin((t * .pi) / 2)
         case .easeInOutSine:
-            return -(cos(.pi * t) - 1) / 2
+            return -(maths.cos(.pi * t) - 1) / 2
             
         case .easeInExpo:
-            return t == 0 ? 0 : pow(2, 10 * (t - 1))
+            return t == 0 ? 0 : maths.exp2(10 * (t - 1))
         case .easeOutExpo:
-            return t == 1 ? 1 : 1 - pow(2, -10 * t)
+            return t == 1 ? 1 : 1 - maths.exp2(-10 * t)
         case .easeInOutExpo:
             if t == 0 { return 0 }
             if t == 1 { return 1 }
-            return t < 0.5 ? pow(2, 20 * t - 10) / 2 : (2 - pow(2, -20 * t + 10)) / 2
+            return t < 0.5 ? maths.exp2(20 * t - 10) / 2 : (2 - maths.exp2(-20 * t + 10)) / 2
             
         case .easeOutElastic:
             if t == 0 { return 0 }
             if t == 1 { return 1 }
-            return pow(2, -10 * t) * sin((t - 0.075) * (2 * .pi) / 0.3) + 1
+            return maths.exp2(-10 * t) * maths.sin((t - 0.075) * (2 * .pi) / 0.3) + 1
             
         case .easeOutBounce:
             let n1: Float = 7.5625
@@ -233,5 +232,10 @@ public enum AnimationCurve {
                 return n1 * mutableT * mutableT + 0.984375
             }
         }
+    }
+
+    /// Maps a linear parameter x (0...max) to an eased output value.
+    public func map(x: Float, max: Float) -> Float {
+        map(t: x / max)
     }
 }

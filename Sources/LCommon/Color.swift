@@ -1,4 +1,3 @@
-import Foundation
 
 extension Float {
     func clamped(to: Range<Float>) -> Float {
@@ -45,7 +44,7 @@ public enum ColorF: Sendable {
 
             let hue = h.truncatingRemainder(dividingBy: 1.0) * 6.0
 
-            let i = Int(floor(hue))
+            let i = Int(maths.floor(hue))
             let f = hue - Float(i)
 
             let p = v * (1.0 - s)

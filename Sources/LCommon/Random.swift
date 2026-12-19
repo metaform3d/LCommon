@@ -1,4 +1,3 @@
-import Foundation
 
 public class Random {
     public typealias Scalar = Float
@@ -204,7 +203,7 @@ public class Random {
         }
         let xy = circular()
         let len2 = xy.lengthSquared
-        let r = sqrt(-2 * log(len2) / len2)
+        let r = maths.sqrt(-2 * maths.log(len2) / len2)
         
         // Box-Muller generates two values per step, store one
         _lastBoxMuller = xy.x * r
@@ -225,7 +224,7 @@ public class Random {
             }
         }
 
-        let certainty = exp(-lambda)
+        let certainty = maths.exp(-lambda)
         var count = 0
         var probability: Float = 1.0
         repeat {
@@ -241,8 +240,8 @@ extension Random {
     private func approx(value: Int, count: Int = 4) -> Set<Int> {
         var result: Set<Int> = []
         for _ in 1 ... count {
-            let factor = pow(2, range(-1, 1))
-            result.insert(Int(round(factor * Float(value))))
+            let factor = maths.exp2(range(-1, 1))
+            result.insert(Int((factor * Float(value)).rounded()))
         }
         return result
     }
@@ -256,7 +255,7 @@ extension Random {
             abs(half(a) - halfCount) < abs(half(b) - halfCount)
         }
         var test = BestOfMany<SIMD3<Int>, Never>(compare: compare)
-        let averageSide = Int(round(sqrt(halfCount / 3)))
+        let averageSide = Int(maths.sqrt(halfCount / 3).rounded())
         for i in approx(value: averageSide) {
             for j in approx(value: averageSide) {
                 var k = Int((halfCount - Float(i * j)) / Float(i + j)) - 1

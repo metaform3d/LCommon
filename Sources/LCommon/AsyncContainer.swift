@@ -1,4 +1,3 @@
-import Foundation
 import Synchronization
 
 enum AsyncContainerError: Error {
@@ -10,7 +9,7 @@ final class AsyncContainer<Value: Sendable>: Sendable {
     typealias ValueClosure = @Sendable () async throws -> Value?
     typealias ResultContinuation = CheckedContinuation<Value?, Error>
     struct Compute {
-        let ident: UUID
+        let ident: UInt64
         let task: Task<Void, Never>
         let continuations: [ResultContinuation]
 
@@ -45,7 +44,7 @@ final class AsyncContainer<Value: Sendable>: Sendable {
             }
         }
 
-        func allowNewResult(_ deferredId: UUID?) -> Bool {
+        func allowNewResult(_ deferredId: UInt64?) -> Bool {
             if case .waiting(let compute) = self {
                 guard let deferredId else {
                     compute.task.cancel()
@@ -57,6 +56,7 @@ final class AsyncContainer<Value: Sendable>: Sendable {
         }
     }
     private let state: Mutex<State> = .init(.valid(.success(nil)))
+    private let nextId = Atomic<UInt64>(0)
 
     deinit {
         let list = state.withLock { $0.continuations }
@@ -121,7 +121,7 @@ final class AsyncContainer<Value: Sendable>: Sendable {
     }
 
     private func spawn(_ closure: @escaping ValueClosure) -> Compute {
-        let id = UUID()
+        let id = nextId.add(1, ordering: .relaxed).newValue
         return .init(
             ident: id,
             task: Task { [weak self] in
@@ -138,7 +138,7 @@ final class AsyncContainer<Value: Sendable>: Sendable {
         )
     }
 
-    private func setAndBroadcast(_ result: Result<Value?, Error>, for id: UUID? = nil) {
+    private func setAndBroadcast(_ result: Result<Value?, Error>, for id: UInt64? = nil) {
         let list: [ResultContinuation] = state.withLock { state in
             guard state.allowNewResult(id) else { return [] }
             let list = state.continuations

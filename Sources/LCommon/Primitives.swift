@@ -1,4 +1,3 @@
-import Foundation
 
 public enum Axis2D: Int, CustomStringConvertible {
     case x = 0
@@ -803,7 +802,7 @@ struct Contour {
                     let vec1 = (pos(iNext) - p1).normalized()!
                     let sin = vec0.cross(vec1)
                     let cos = vec0.dot(vec1)
-                    find.add(iNext, cost: sign * atan2(sin, cos))
+                    find.add(iNext, cost: sign * maths.atan2(sin, cos))
                 }
                 guard let i2 = find.best else { fatalError() }
                 edges[i1]?.removeAll(where: { $0 == i2 })
