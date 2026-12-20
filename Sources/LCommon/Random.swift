@@ -188,7 +188,7 @@ public class Random {
      * Get color with a random hue.
      */
     public func color(saturation: Float, value: Range<Float>? = nil) -> ColorF {
-        .hsv(h: uniform(), s: saturation, v: range(value ?? 0.5 ..< 0.5))
+        .init(hsv: uniform(), saturation, range(value ?? 0.5 ..< 0.5))
     }
 
     private var _lastBoxMuller: Scalar?
