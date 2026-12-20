@@ -23,4 +23,12 @@ public enum Gregorian {
     public static func daysInMonths(year: Int) -> [Int] {
         (1...12).map { daysInMonth($0, year: year) }
     }
+
+    /// Day of the week of January 1 of `year`, 0...6 with 0 for Sunday (proleptic Gregorian,
+    /// so it works for any year, including 0 and negative ones). Gauss's method.
+    public static func weekdayOfJanuary1(year: Int) -> Int {
+        let y = year - 1
+        func mod(_ a: Int, _ m: Int) -> Int { (a % m + m) % m }
+        return (1 + 5 * mod(y, 4) + 4 * mod(y, 100) + 6 * mod(y, 400)) % 7
+    }
 }
