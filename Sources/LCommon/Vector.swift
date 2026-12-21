@@ -194,11 +194,10 @@ extension SIMD3 where Scalar == Float {
         return (second, second.cross(norm))
     }
 
-    // TODO: fix
-    // func applying(_ mat4: simd_float4x4) -> Self {
-    //     let v4 = SIMD4<Float>(self, 1) * mat4
-    //     return .init(v4.x, v4.y, v4.z)
-    // }
+    /// Transforms this point by `mat4` (w = 1).
+    func applying(_ mat4: Mat4) -> Self {
+        mat4.transformPoint(self)
+    }
 }
 
 extension SIMD2 where Scalar == Double {

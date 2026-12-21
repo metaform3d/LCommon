@@ -164,12 +164,17 @@ public class Random {
     }
 
     /**
-     * Get a random quaternion rotation.
-     TODO: fix
+     * Get a random rotation, uniformly distributed over all orientations
+     * (Shoemake, "Uniform Random Rotations", Graphics Gems III).
      */
-    // func rotation() -> simd_quatf {
-    //     .init(from: direction(), to: direction())
-    // }
+    public func rotation() -> Quat {
+        let u1 = uniform()
+        let a = uniform(2 * .pi)
+        let b = uniform(2 * .pi)
+        let s1 = (1 - u1).squareRoot()
+        let s2 = u1.squareRoot()
+        return Quat(ix: s1 * maths.sin(a), iy: s1 * maths.cos(a), iz: s2 * maths.sin(b), r: s2 * maths.cos(b))
+    }
 
     /**
      * Get barycentric coordinates that sum to 1.

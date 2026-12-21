@@ -16,5 +16,9 @@ let package = Package(
                 .enableUpcomingFeature("ApproachableConcurrency"),
             ],
         ),
+        .testTarget(
+            name: "LCommonTests",
+            dependencies: ["LCommon"]
+        ),
     ]
 )
