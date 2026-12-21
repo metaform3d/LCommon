@@ -244,23 +244,15 @@ extension Collection where Element == SIMD2<Float>, Index == Int {
 }
 
 // MARK: Straight Skeleton Fragments
-// TODO: fix
-#if false
 
-public protocol PolygonVector: SIMD where Scalar == Float {
+protocol PolygonVector: SIMD where Scalar == Float {
     var length: Scalar { get }
     func dot(_ other: Self) -> Scalar
 }
 
-extension SIMD2: PolygonVector where Scalar == Float {
-    public var length: Float { self.length }
-    public func dot(_ other: Self) -> Float { simd.dot(self, other) }
-}
-
-extension SIMD3: PolygonVector where Scalar == Float {
-    public var length: Float { simd.length(self) }
-    public func dot(_ other: Self) -> Float { simd.dot(self, other) }
-}
+// `length` and `dot` come from the SIMD2/SIMD3 extensions in Vector.swift.
+extension SIMD2: PolygonVector where Scalar == Float {}
+extension SIMD3: PolygonVector where Scalar == Float {}
 
 struct InsetCorner<Vec: PolygonVector> {
     let pos: Vec
@@ -375,8 +367,8 @@ extension Collection where Element == SIMD2<Float> {
             let e1 = corner.b - corner.a
             let e2 = corner.c - corner.b
 
-            let len1 = simd_length(e1)
-            let len2 = simd_length(e2)
+            let len1 = e1.length
+            let len2 = e2.length
             guard len1 > 0, len2 > 0 else {
                 result.append(.init(pos: corner.b, v: .zero))
                 continue
@@ -392,10 +384,11 @@ extension Collection where Element == SIMD2<Float> {
                 n2 = SIMD2<Float>(e2.y, -e2.x) / len2
             }
 
-            let dot = simd_dot(n1, n2)
+            let dot = n1.dot(n2)
             let v = (n1 + n2) / Swift.max(1.0 + dot, 1e-5)
             result.append(.init(pos: corner.b, v: v))
         }
+        result.insert(result.removeLast(), at: 0)  // loopCorners starts at vertex 1; realign to vertex 0
         return result
     }
 
@@ -434,6 +427,7 @@ extension Collection where Element == SIMD3<Float> {
             let v = (n1 + n2) / Swift.max(1.0 + dot, 1e-5)
             result.append(.init(pos: corner.b, v: v))
         }
+        result.insert(result.removeLast(), at: 0)  // loopCorners starts at vertex 1; realign to vertex 0
         return result
     }
 
@@ -443,4 +437,3 @@ extension Collection where Element == SIMD3<Float> {
     }
 }
 
-#endif

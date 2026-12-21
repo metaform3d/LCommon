@@ -12,293 +12,52 @@ import ucrt
 import WASILibc
 #endif
 
+// File-scope forwarders: unqualified names here resolve to the C library
+// imported above, not to the `maths` members of the same name.
+@inline(__always) private func c_sin(_ x: Float) -> Float { sin(x) }
+@inline(__always) private func c_sin(_ x: Double) -> Double { sin(x) }
+@inline(__always) private func c_cos(_ x: Float) -> Float { cos(x) }
+@inline(__always) private func c_cos(_ x: Double) -> Double { cos(x) }
+@inline(__always) private func c_sqrt(_ x: Float) -> Float { sqrt(x) }
+@inline(__always) private func c_sqrt(_ x: Double) -> Double { sqrt(x) }
+@inline(__always) private func c_log(_ x: Float) -> Float { log(x) }
+@inline(__always) private func c_log(_ x: Double) -> Double { log(x) }
+@inline(__always) private func c_exp2(_ x: Float) -> Float { exp2(x) }
+@inline(__always) private func c_exp2(_ x: Double) -> Double { exp2(x) }
+@inline(__always) private func c_exp(_ x: Float) -> Float { exp(x) }
+@inline(__always) private func c_exp(_ x: Double) -> Double { exp(x) }
+@inline(__always) private func c_floor(_ x: Float) -> Float { floor(x) }
+@inline(__always) private func c_floor(_ x: Double) -> Double { floor(x) }
+@inline(__always) private func c_ceil(_ x: Float) -> Float { ceil(x) }
+@inline(__always) private func c_ceil(_ x: Double) -> Double { ceil(x) }
+@inline(__always) private func c_atan2(_ a: Float, _ b: Float) -> Float { atan2(a, b) }
+@inline(__always) private func c_atan2(_ a: Double, _ b: Double) -> Double { atan2(a, b) }
+
 public enum maths {
+    public static func sin(_ f: Float) -> Float { c_sin(f) }
+    public static func sin(_ f: Double) -> Double { c_sin(f) }
 
-    public static func sin(_ f: Float) -> Float {
-#if canImport(Darwin)
-        Darwin.sin(f)
-#elseif canImport(Glibc)
-        Glibc.sin(f)
-#elseif canImport(Musl)
-        Musl.sin(f)
-#elseif canImport(Android)
-        Android.sin(f)
-#elseif canImport(ucrt)
-        ucrt.sin(f)
-#elseif canImport(WASILibc)
-        WASILibc.sin(f)
-#endif
-    }
+    public static func cos(_ f: Float) -> Float { c_cos(f) }
+    public static func cos(_ f: Double) -> Double { c_cos(f) }
 
-    public static func sin(_ f: Double) -> Double {
-#if canImport(Darwin)
-        Darwin.sin(f)
-#elseif canImport(Glibc)
-        Glibc.sin(f)
-#elseif canImport(Musl)
-        Musl.sin(f)
-#elseif canImport(Android)
-        Android.sin(f)
-#elseif canImport(ucrt)
-        ucrt.sin(f)
-#elseif canImport(WASILibc)
-        WASILibc.sin(f)
-#endif
-    }
+    public static func sqrt(_ f: Float) -> Float { c_sqrt(f) }
+    public static func sqrt(_ f: Double) -> Double { c_sqrt(f) }
 
-    public static func cos(_ f: Float) -> Float {
-#if canImport(Darwin)
-        Darwin.cos(f)
-#elseif canImport(Glibc)
-        Glibc.cos(f)
-#elseif canImport(Musl)
-        Musl.cos(f)
-#elseif canImport(Android)
-        Android.cos(f)
-#elseif canImport(ucrt)
-        ucrt.cos(f)
-#elseif canImport(WASILibc)
-        WASILibc.cos(f)
-#endif
-    }
+    public static func log(_ f: Float) -> Float { c_log(f) }
+    public static func log(_ f: Double) -> Double { c_log(f) }
 
-    public static func cos(_ f: Double) -> Double {
-#if canImport(Darwin)
-        Darwin.cos(f)
-#elseif canImport(Glibc)
-        Glibc.cos(f)
-#elseif canImport(Musl)
-        Musl.cos(f)
-#elseif canImport(Android)
-        Android.cos(f)
-#elseif canImport(ucrt)
-        ucrt.cos(f)
-#elseif canImport(WASILibc)
-        WASILibc.cos(f)
-#endif
-    }
+    public static func exp2(_ f: Float) -> Float { c_exp2(f) }
+    public static func exp2(_ f: Double) -> Double { c_exp2(f) }
 
-    public static func sqrt(_ f: Float) -> Float {
-#if canImport(Darwin)
-        Darwin.sqrt(f)
-#elseif canImport(Glibc)
-        Glibc.sqrt(f)
-#elseif canImport(Musl)
-        Musl.sqrt(f)
-#elseif canImport(Android)
-        Android.sqrt(f)
-#elseif canImport(ucrt)
-        ucrt.sqrt(f)
-#elseif canImport(WASILibc)
-        WASILibc.sqrt(f)
-#endif
-    }
+    public static func exp(_ f: Float) -> Float { c_exp(f) }
+    public static func exp(_ f: Double) -> Double { c_exp(f) }
 
-    public static func sqrt(_ f: Double) -> Double {
-#if canImport(Darwin)
-        Darwin.sqrt(f)
-#elseif canImport(Glibc)
-        Glibc.sqrt(f)
-#elseif canImport(Musl)
-        Musl.sqrt(f)
-#elseif canImport(Android)
-        Android.sqrt(f)
-#elseif canImport(ucrt)
-        ucrt.sqrt(f)
-#elseif canImport(WASILibc)
-        WASILibc.sqrt(f)
-#endif
-    }
+    public static func floor(_ f: Float) -> Float { c_floor(f) }
+    public static func floor(_ f: Double) -> Double { c_floor(f) }
 
-    public static func log(_ f: Float) -> Float {
-#if canImport(Darwin)
-        Darwin.log(f)
-#elseif canImport(Glibc)
-        Glibc.log(f)
-#elseif canImport(Musl)
-        Musl.log(f)
-#elseif canImport(Android)
-        Android.log(f)
-#elseif canImport(ucrt)
-        ucrt.log(f)
-#elseif canImport(WASILibc)
-        WASILibc.log(f)
-#endif
-    }
+    public static func ceil(_ f: Float) -> Float { c_ceil(f) }
+    public static func ceil(_ f: Double) -> Double { c_ceil(f) }
 
-    public static func log(_ f: Double) -> Double {
-#if canImport(Darwin)
-        Darwin.log(f)
-#elseif canImport(Glibc)
-        Glibc.log(f)
-#elseif canImport(Musl)
-        Musl.log(f)
-#elseif canImport(Android)
-        Android.log(f)
-#elseif canImport(ucrt)
-        ucrt.log(f)
-#elseif canImport(WASILibc)
-        WASILibc.log(f)
-#endif
-    }
-
-    public static func exp2(_ f: Float) -> Float {
-#if canImport(Darwin)
-        Darwin.exp2(f)
-#elseif canImport(Glibc)
-        Glibc.exp2(f)
-#elseif canImport(Musl)
-        Musl.exp2(f)
-#elseif canImport(Android)
-        Android.exp2(f)
-#elseif canImport(ucrt)
-        ucrt.exp2(f)
-#elseif canImport(WASILibc)
-        WASILibc.exp2(f)
-#endif
-    }
-
-    public static func exp2(_ f: Double) -> Double {
-#if canImport(Darwin)
-        Darwin.exp2(f)
-#elseif canImport(Glibc)
-        Glibc.exp2(f)
-#elseif canImport(Musl)
-        Musl.exp2(f)
-#elseif canImport(Android)
-        Android.exp2(f)
-#elseif canImport(ucrt)
-        ucrt.exp2(f)
-#elseif canImport(WASILibc)
-        WASILibc.exp2(f)
-#endif
-    }
-
-    public static func exp(_ f: Float) -> Float {
-#if canImport(Darwin)
-        Darwin.exp(f)
-#elseif canImport(Glibc)
-        Glibc.exp(f)
-#elseif canImport(Musl)
-        Musl.exp(f)
-#elseif canImport(Android)
-        Android.exp(f)
-#elseif canImport(ucrt)
-        ucrt.exp(f)
-#elseif canImport(WASILibc)
-        WASILibc.exp(f)
-#endif
-    }
-
-    public static func exp(_ f: Double) -> Double {
-#if canImport(Darwin)
-        Darwin.exp(f)
-#elseif canImport(Glibc)
-        Glibc.exp(f)
-#elseif canImport(Musl)
-        Musl.exp(f)
-#elseif canImport(Android)
-        Android.exp(f)
-#elseif canImport(ucrt)
-        ucrt.exp(f)
-#elseif canImport(WASILibc)
-        WASILibc.exp(f)
-#endif
-    }
-
-    public static func floor(_ f: Float) -> Float {
-#if canImport(Darwin)
-        Darwin.floor(f)
-#elseif canImport(Glibc)
-        Glibc.floor(f)
-#elseif canImport(Musl)
-        Musl.floor(f)
-#elseif canImport(Android)
-        Android.floor(f)
-#elseif canImport(ucrt)
-        ucrt.floor(f)
-#elseif canImport(WASILibc)
-        WASILibc.floor(f)
-#endif
-    }
-
-    public static func floor(_ f: Double) -> Double {
-#if canImport(Darwin)
-        Darwin.floor(f)
-#elseif canImport(Glibc)
-        Glibc.floor(f)
-#elseif canImport(Musl)
-        Musl.floor(f)
-#elseif canImport(Android)
-        Android.floor(f)
-#elseif canImport(ucrt)
-        ucrt.floor(f)
-#elseif canImport(WASILibc)
-        WASILibc.floor(f)
-#endif
-    }
-
-    public static func ceil(_ f: Float) -> Float {
-#if canImport(Darwin)
-        Darwin.ceil(f)
-#elseif canImport(Glibc)
-        Glibc.ceil(f)
-#elseif canImport(Musl)
-        Musl.ceil(f)
-#elseif canImport(Android)
-        Android.ceil(f)
-#elseif canImport(ucrt)
-        ucrt.ceil(f)
-#elseif canImport(WASILibc)
-        WASILibc.ceil(f)
-#endif
-    }
-
-    public static func ceil(_ f: Double) -> Double {
-#if canImport(Darwin)
-        Darwin.ceil(f)
-#elseif canImport(Glibc)
-        Glibc.ceil(f)
-#elseif canImport(Musl)
-        Musl.ceil(f)
-#elseif canImport(Android)
-        Android.ceil(f)
-#elseif canImport(ucrt)
-        ucrt.ceil(f)
-#elseif canImport(WASILibc)
-        WASILibc.ceil(f)
-#endif
-    }
-
-    public static func atan2(_ a: Float,_ b: Float) -> Float {
-#if canImport(Darwin)
-        Darwin.atan2(a,b)
-#elseif canImport(Glibc)
-        Glibc.atan2(a,b)
-#elseif canImport(Musl)
-        Musl.atan2(a,b)
-#elseif canImport(Android)
-        Android.atan2(a,b)
-#elseif canImport(ucrt)
-        ucrt.atan2(a,b)
-#elseif canImport(WASILibc)
-        WASILibc.atan2(a,b)
-#endif
-    }
-
-    public static func atan2(_ a: Double,_ b: Double) -> Double {
-#if canImport(Darwin)
-        Darwin.atan2(a,b)
-#elseif canImport(Glibc)
-        Glibc.atan2(a,b)
-#elseif canImport(Musl)
-        Musl.atan2(a,b)
-#elseif canImport(Android)
-        Android.atan2(a,b)
-#elseif canImport(ucrt)
-        ucrt.atan2(a,b)
-#elseif canImport(WASILibc)
-        WASILibc.atan2(a,b)
-#endif
-    }
+    public static func atan2(_ a: Float, _ b: Float) -> Float { c_atan2(a, b) }
+    public static func atan2(_ a: Double, _ b: Double) -> Double { c_atan2(a, b) }
 }
