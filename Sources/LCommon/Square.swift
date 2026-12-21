@@ -118,7 +118,7 @@ public struct Square:
         }
     }
 
-    public struct Grid: GridProtocol, Equatable {
+    public struct Grid: GridProtocol, Equatable, Sendable {
         public let width: Int
         public let height: Int
 
@@ -151,7 +151,7 @@ public struct Square:
         }
     }
 
-    public struct OffsetGrid: GridProtocol, Equatable {
+    public struct OffsetGrid: GridProtocol, Equatable, Sendable {
         public let base: Square.Grid
         public let offset: Square
 
@@ -248,6 +248,8 @@ public extension Square.Grid {
         asOffsetGrid.subgrids(chunkSize: chunkSize)
     }
 }
+
+extension Square.GridField: Sendable where G: Sendable, T: Sendable {}
 
 public extension Square.GridField {
 
