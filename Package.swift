@@ -9,9 +9,13 @@ let package = Package(
             targets: ["LCommon"]
         ),
     ],
+    dependencies: [
+        .package(path: "../CommonCore"),
+    ],
     targets: [
         .target(
             name: "LCommon",
+            dependencies: ["CommonCore"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
             ],
