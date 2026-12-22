@@ -1,8 +1,8 @@
 
-struct Mandelbrot {
-    typealias Cx = Complex<Double>
+public struct Mandelbrot {
+    public typealias Cx = Complex<Double>
 
-    static func value(_ c: Cx, _ iterations: Int) -> Float {
+    public static func value(_ c: Cx, _ iterations: Int) -> Float {
         var z = Cx(0, 0)
         for i in 1...iterations {
             z = z * z + c
@@ -13,22 +13,27 @@ struct Mandelbrot {
         return 0
     }
 
-    struct Focus {
-        let c0: Cx
-        let scale: Double
+    public struct Focus: Sendable {
+        public let c0: Cx
+        public let scale: Double
 
-        func transform(spot: Square) -> Cx {
+        public init(c0: Cx, scale: Double) {
+            self.c0 = c0
+            self.scale = scale
+        }
+
+        public func transform(spot: Square) -> Cx {
             let f2 = spot.asDouble * scale
             let p0 = Cx(f2.x, f2.y)
             return p0 + c0
         }
 
-        func adjustedTo(width: Int) -> Focus {
+        public func adjustedTo(width: Int) -> Focus {
             .init(c0: c0, scale: scale / Double(width))
         }
     }
 
-    final class PixelWorker1: Worker, @unchecked Sendable {
+    private final class PixelWorker1: Worker, @unchecked Sendable {
         typealias Job = Square.GridField<Square.OffsetGrid, Cx>
 
         let image: PixelImage
@@ -62,7 +67,7 @@ struct Mandelbrot {
         }
     }
 
-    func testMandlebrotJobsite1() async {
+    public func testMandlebrotJobsite1() async {
         let grid = Square.Grid(square: width)
         let img = PixelImage(grid)
         let bins = grid.subgrids(chunkSize: [17, 17])
@@ -77,7 +82,7 @@ struct Mandelbrot {
         await gang.awaitCompletion()
     }
 
-    final class PixelWorker2: Worker, @unchecked Sendable {
+    private final class PixelWorker2: Worker, @unchecked Sendable {
         class Common {
             let focus: Focus
             let iterations: Int
@@ -138,7 +143,7 @@ struct Mandelbrot {
         }
     }
 
-    func testMandlebrotJobsite2() async {
+    public func testMandlebrotJobsite2() async {
         let width = 1000
         let grid = Square.Grid(square: width)
         let image = PixelImage(grid)
@@ -159,7 +164,13 @@ struct Mandelbrot {
         await gang.awaitCompletion()
     }
 
-    let width: Int
-    let focus: Focus
-    let update: (PixelImage) -> Void
+    public let width: Int
+    public let focus: Focus
+    public let update: (PixelImage) -> Void
+
+    public init(width: Int, focus: Focus, update: @escaping (PixelImage) -> Void) {
+        self.width = width
+        self.focus = focus
+        self.update = update
+    }
 }

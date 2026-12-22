@@ -1,21 +1,21 @@
 // MARK: Scalars
 
-protocol CascadingInteger: BinaryInteger {
+public protocol CascadingInteger: BinaryInteger {
     init<I: BinaryInteger>(_ source: I)
 }
 
-protocol IncrementalPrecisionInteger: CascadingInteger {
+public protocol IncrementalPrecisionInteger: CascadingInteger {
     associatedtype Doubled: CascadingInteger
 }
 
 extension Int32: IncrementalPrecisionInteger {
-    typealias Doubled = Int64
+    public typealias Doubled = Int64
 }
 
 extension Int64: IncrementalPrecisionInteger {
-    typealias Doubled = Int128
+    public typealias Doubled = Int128
 
-    var safe32: Int32? {
+    public var safe32: Int32? {
         guard self >= Int32.min && self <= Int32.max else { return nil }
         return Int32(self)
     }
@@ -23,7 +23,7 @@ extension Int64: IncrementalPrecisionInteger {
 
 extension Int128: CascadingInteger {
 
-    var safe32: Int32? {
+    public var safe32: Int32? {
         guard self >= Int32.min && self <= Int32.max else { return nil }
         return Int32(self)
     }
@@ -31,30 +31,30 @@ extension Int128: CascadingInteger {
 
 extension IncrementalPrecisionInteger {
 
-    var ipDouble: Doubled {
+    public var ipDouble: Doubled {
         Doubled(self)
     }
 
-    var fpCast: Double {
+    public var fpCast: Double {
         Double(self)
     }
 
-    func ipSub(_ other: Self) -> Doubled {
+    public func ipSub(_ other: Self) -> Doubled {
         self.ipDouble - other.ipDouble
     }
 
-    func ipMult(_ other: Self) -> Doubled {
+    public func ipMult(_ other: Self) -> Doubled {
         self.ipDouble * other.ipDouble
     }
 
-    static func ipDet(a: Self, b: Self, c: Self, d: Self) -> Doubled {
+    public static func ipDet(a: Self, b: Self, c: Self, d: Self) -> Doubled {
         a.ipMult(d) - b.ipMult(c)
     }
 }
 
 extension Int32 {
 
-    func lerp(to other: Int32, _ t: Float) -> Int32 {
+    public func lerp(to other: Int32, _ t: Float) -> Int32 {
         let delta = other.ipSub(self)
         let steps = Int64((Double(delta) * Double(t)).rounded())
         let result = self.ipDouble + steps
@@ -64,17 +64,17 @@ extension Int32 {
 
 // MARK: Ratio128
 
-struct Ratio128 {
-    let num: Int128
-    let denom: Int128
+public struct Ratio128: Sendable {
+    public let num: Int128
+    public let denom: Int128
 
-    init(nd n: Int128, _ d: Int128) {
+    private init(nd n: Int128, _ d: Int128) {
         assert(d >= 0)
         self.num = n
         self.denom = d
     }
 
-    init(num n: Int128, denom d: Int128) {
+    public init(num n: Int128, denom d: Int128) {
         if d < 0 {
             self.init(nd: -n, -d)
         } else {
@@ -91,11 +91,11 @@ struct Ratio128 {
         }
     }
 
-    var fraction: Double {
+    public var fraction: Double {
         Double(num) / Double(denom)
     }
 
-    var quotient: Int32? {
+    public var quotient: Int32? {
         Self.roundDiv(num, denom)?.safe32
     }
 
@@ -106,7 +106,7 @@ struct Ratio128 {
         return (safeNum, safeDenom)
     }
 
-    static func * (lhs: Ratio128, rhs: Int32) -> Ratio128 {
+    public static func * (lhs: Ratio128, rhs: Int32) -> Ratio128 {
         let rhs128 = Int128(rhs)
 
         let (v, overflow) = lhs.num.multipliedReportingOverflow(by: rhs128)
@@ -119,7 +119,7 @@ struct Ratio128 {
         return Ratio128(num: safeNum * rhs128, denom: safeDenom)
     }
 
-    static func * (lhs: Int32, rhs: Ratio128) -> Ratio128 {
+    public static func * (lhs: Int32, rhs: Ratio128) -> Ratio128 {
         return rhs * lhs
     }
 
@@ -147,19 +147,19 @@ struct Ratio128 {
         return Ratio128(num: -ratio.num, denom: ratio.denom)
     }
 
-    static func + (lhs: Ratio128, rhs: Int32) -> Ratio128 {
+    public static func + (lhs: Ratio128, rhs: Int32) -> Ratio128 {
         return add(lhs, Int128(rhs))
     }
 
-    static func + (lhs: Int32, rhs: Ratio128) -> Ratio128 {
+    public static func + (lhs: Int32, rhs: Ratio128) -> Ratio128 {
         return add(rhs, Int128(lhs))
     }
 
-    static func - (lhs: Ratio128, rhs: Int32) -> Ratio128 {
+    public static func - (lhs: Ratio128, rhs: Int32) -> Ratio128 {
         return add(lhs, -Int128(rhs))
     }
 
-    static func - (lhs: Int32, rhs: Ratio128) -> Ratio128 {
+    public static func - (lhs: Int32, rhs: Ratio128) -> Ratio128 {
         return -add(rhs, -Int128(lhs))
     }
 }
@@ -207,34 +207,45 @@ extension Ratio128: Equatable, Comparable {
 
 // MARK: Vectors
 
-struct IPVector2_I128 {
-    let x: Int128
-    let y: Int128
+public struct IPVector2_I128: Sendable {
+    public let x: Int128
+    public let y: Int128
+
+    public init(x: Int128, y: Int128) {
+        self.x = x
+        self.y = y
+    }
 }
 
-struct IPVector3_I128 {
-    let x: Int128
-    let y: Int128
-    let z: Int128
+public struct IPVector3_I128: Sendable {
+    public let x: Int128
+    public let y: Int128
+    public let z: Int128
+
+    public init(x: Int128, y: Int128, z: Int128) {
+        self.x = x
+        self.y = y
+        self.z = z
+    }
 }
 
 extension SIMD2 where Scalar: IncrementalPrecisionInteger {
 
-    static func ipInit(_ x: Scalar, _ y: Scalar) -> Self {
+    public static func ipInit(_ x: Scalar, _ y: Scalar) -> Self {
         .init(x, y)
     }
 
-    var fpCast: SIMD2<Double> {
+    public var fpCast: SIMD2<Double> {
         .init(x.fpCast, y.fpCast)
     }
 
-    func ipDot(_ other: Self) -> Scalar.Doubled {
+    public func ipDot(_ other: Self) -> Scalar.Doubled {
         let dx = x.ipMult(other.x)
         let dy = y.ipMult(other.y)
         return dx + dy
     }
 
-    func ipAdd(_ other: Self) -> Self {
+    public func ipAdd(_ other: Self) -> Self {
         let dx = self.x + other.x
         let dy = self.y + other.y
         return .init(dx, dy)
@@ -243,29 +254,29 @@ extension SIMD2 where Scalar: IncrementalPrecisionInteger {
 
 extension SIMD3 where Scalar: IncrementalPrecisionInteger {
 
-    static func ipInit(_ x: Scalar, _ y: Scalar, _ z: Scalar) -> Self {
+    public static func ipInit(_ x: Scalar, _ y: Scalar, _ z: Scalar) -> Self {
         .init(x, y, z)
     }
 
-    var fpCast: SIMD3<Double> {
+    public var fpCast: SIMD3<Double> {
         .init(x.fpCast, y.fpCast, z.fpCast)
     }
 
-    func ipDot(_ other: Self) -> Scalar.Doubled {
+    public func ipDot(_ other: Self) -> Scalar.Doubled {
         let dx = x.ipMult(other.x)
         let dy = y.ipMult(other.y)
         let dz = z.ipMult(other.z)
         return dx + dy + dz
     }
 
-    func ipAdd(_ other: Self) -> Self {
+    public func ipAdd(_ other: Self) -> Self {
         let dx = self.x + other.x
         let dy = self.y + other.y
         let dz = self.z + other.z
         return .init(dx, dy, dz)
     }
 
-    func ipSub(_ other: Self) -> Self {
+    public func ipSub(_ other: Self) -> Self {
         let dx = self.x - other.x
         let dy = self.y - other.y
         let dz = self.z - other.z
@@ -275,11 +286,11 @@ extension SIMD3 where Scalar: IncrementalPrecisionInteger {
 
 extension SIMD2 where Scalar: IncrementalPrecisionInteger, Scalar.Doubled: SIMDScalar {
 
-    var ipDouble: SIMD2<Scalar.Doubled> {
+    public var ipDouble: SIMD2<Scalar.Doubled> {
         .init(x.ipDouble, y.ipDouble)
     }
 
-    func ipSub(_ other: Self) -> SIMD2<Scalar.Doubled> {
+    public func ipSub(_ other: Self) -> SIMD2<Scalar.Doubled> {
         let dx = self.x.ipSub(other.x)
         let dy = self.y.ipSub(other.y)
         return .init(dx, dy)
@@ -288,28 +299,28 @@ extension SIMD2 where Scalar: IncrementalPrecisionInteger, Scalar.Doubled: SIMDS
 
 extension SIMD2 where Scalar: IncrementalPrecisionInteger, Scalar.Doubled == Int128 {
 
-    var ipDouble: IPVector2_I128 {
+    public var ipDouble: IPVector2_I128 {
         .init(x: x.ipDouble, y: y.ipDouble)
     }
 
-    func ipSub(_ other: Self) -> IPVector2_I128 {
+    public func ipSub(_ other: Self) -> IPVector2_I128 {
         let dx = self.x.ipSub(other.x)
         let dy = self.y.ipSub(other.y)
         return .init(x: dx, y: dy)
     }
 
-    func ipCross(_ other: Self) -> Scalar.Doubled {
+    public func ipCross(_ other: Self) -> Scalar.Doubled {
         return Scalar.ipDet(a: x, b: y, c: other.x, d: other.y)
     }
 }
 
 extension SIMD3 where Scalar: IncrementalPrecisionInteger, Scalar.Doubled: SIMDScalar {
 
-    var ipDouble: SIMD3<Scalar.Doubled> {
+    public var ipDouble: SIMD3<Scalar.Doubled> {
         .init(x.ipDouble, y.ipDouble, z.ipDouble)
     }
 
-    func ipCross(_ other: Self) -> SIMD3<Scalar.Doubled> {
+    public func ipCross(_ other: Self) -> SIMD3<Scalar.Doubled> {
         let dx = y.ipMult(other.z) - z.ipMult(other.y)
         let dy = z.ipMult(other.x) - x.ipMult(other.z)
         let dz = x.ipMult(other.y) - y.ipMult(other.x)
@@ -319,11 +330,11 @@ extension SIMD3 where Scalar: IncrementalPrecisionInteger, Scalar.Doubled: SIMDS
 
 extension SIMD3 where Scalar: IncrementalPrecisionInteger, Scalar.Doubled == Int128 {
 
-    var ipDouble: IPVector3_I128 {
+    public var ipDouble: IPVector3_I128 {
         .init(x: x.ipDouble, y: y.ipDouble, z: z.ipDouble)
     }
 
-    func ipCross(_ other: Self) -> IPVector3_I128 {
+    public func ipCross(_ other: Self) -> IPVector3_I128 {
         let dx = y.ipMult(other.z) - z.ipMult(other.y)
         let dy = z.ipMult(other.x) - x.ipMult(other.z)
         let dz = x.ipMult(other.y) - y.ipMult(other.x)
@@ -331,7 +342,7 @@ extension SIMD3 where Scalar: IncrementalPrecisionInteger, Scalar.Doubled == Int
     }
 }
 
-protocol RationalVector<Vec> {
+public protocol RationalVector<Vec> {
     associatedtype Vec
     var denom: Int128 { get }
     var vec: Vec? { get }

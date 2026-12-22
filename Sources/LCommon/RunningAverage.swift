@@ -1,24 +1,24 @@
 
-struct RunningAverage: Codable {
+public struct RunningAverage: Codable, Sendable {
 
-    private(set) var count: Int
-    private(set) var mean: Double
+    public private(set) var count: Int
+    public private(set) var mean: Double
     private var sumOfSquaredDifferences: Double
 
-    var standardDeviation: Double {
+    public var standardDeviation: Double {
         guard count > 1 else { return 0.0 }
         // Assume we're always looking at a random subset
         let variance = sumOfSquaredDifferences / Double(count - 1)
         return maths.sqrt(variance)
     }
 
-    init(count: Int = 0, mean: Double = 0, sumOfSquaredDifferences: Double = 0) {
+    public init(count: Int = 0, mean: Double = 0, sumOfSquaredDifferences: Double = 0) {
         self.count = count
         self.mean = mean
         self.sumOfSquaredDifferences = sumOfSquaredDifferences
     }
 
-    init(count: Int, mean: Double, sampleStandardDeviation: Double) {
+    public init(count: Int, mean: Double, sampleStandardDeviation: Double) {
         self.count = count
         self.mean = mean
 
@@ -30,14 +30,14 @@ struct RunningAverage: Codable {
         }
     }
 
-    init<S>(_ values: S) where S: Sequence, S.Element == Double {
+    public init<S>(_ values: S) where S: Sequence, S.Element == Double {
         self.init()
         for value in values {
             self.addSample(value)
         }
     }
 
-    mutating func addSample(_ newValue: Double) {
+    public mutating func addSample(_ newValue: Double) {
         count += 1
 
         let delta = newValue - mean
@@ -47,7 +47,7 @@ struct RunningAverage: Codable {
         sumOfSquaredDifferences += delta * delta2
     }
 
-    static func fromScratch<C>(_ values: C) -> RunningAverage
+    public static func fromScratch<C>(_ values: C) -> RunningAverage
         where C: Collection, C.Element == Double
     {
         guard !values.isEmpty else {
@@ -72,40 +72,40 @@ struct RunningAverage: Codable {
     }
 }
 
-struct ExponentialMovingAverage: Codable {
+public struct ExponentialMovingAverage: Codable, Sendable {
 
-    private(set) var count: Int
-    private(set) var mean: Double
+    public private(set) var count: Int
+    public private(set) var mean: Double
     private var variance: Double
-    let alpha: Double
+    public let alpha: Double
 
-    var standardDeviation: Double {
+    public var standardDeviation: Double {
         guard count > 1 else { return 0.0 }
         return maths.sqrt(variance)
     }
 
-    init(alpha: Double = 0.1, count: Int = 0, mean: Double = 0, variance: Double = 0) {
+    public init(alpha: Double = 0.1, count: Int = 0, mean: Double = 0, variance: Double = 0) {
         self.alpha = alpha
         self.count = count
         self.mean = mean
         self.variance = variance
     }
 
-    init(alpha: Double = 0.1, count: Int, mean: Double, sampleStandardDeviation: Double) {
+    public init(alpha: Double = 0.1, count: Int, mean: Double, sampleStandardDeviation: Double) {
         self.alpha = alpha
         self.count = count
         self.mean = mean
         self.variance = sampleStandardDeviation * sampleStandardDeviation
     }
 
-    init<S>(alpha: Double = 0.1, _ values: S) where S: Sequence, S.Element == Double {
+    public init<S>(alpha: Double = 0.1, _ values: S) where S: Sequence, S.Element == Double {
         self.init(alpha: alpha)
         for value in values {
             self.addSample(value)
         }
     }
 
-    mutating func addSample(_ newValue: Double) {
+    public mutating func addSample(_ newValue: Double) {
         count += 1
 
         if count == 1 {

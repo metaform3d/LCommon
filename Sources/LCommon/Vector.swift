@@ -1,17 +1,17 @@
 // The general vector helpers (length, dot, cross, normalized...) are in CommonCore.
 
 extension SIMD3 where Scalar: BinaryFloatingPoint {
-    var maxAxis: Axis3D { Axis3D(rawValue: argmax)! }
-    var minAxis: Axis3D { Axis3D(rawValue: argmin)! }
+    public var maxAxis: Axis3D { Axis3D(rawValue: argmax)! }
+    public var minAxis: Axis3D { Axis3D(rawValue: argmin)! }
 }
 
-struct Unit2 {
-    let v: SIMD2<Float>
+public struct Unit2: Sendable {
+    public let v: SIMD2<Float>
 
-    var x: Float { v.x }
-    var y: Float { v.y }
+    public var x: Float { v.x }
+    public var y: Float { v.y }
 
-    init(axis: Int) {
+    public init(axis: Int) {
         switch axis {
         case 0:
             self.v = .init(1, 0)
@@ -22,16 +22,16 @@ struct Unit2 {
         }
     }
 
-    init(rawVector: SIMD2<Float>) {
+    public init(rawVector: SIMD2<Float>) {
         self.v = rawVector
     }
 
-    init?(_ vec: SIMD2<Float>) {
+    public init?(_ vec: SIMD2<Float>) {
         guard let n = vec.normalized() else { return nil }
         self.v = n
     }
 
-    func dot(_ x: SIMD2<Float>) -> Float {
+    public func dot(_ x: SIMD2<Float>) -> Float {
         v.dot(x)
     }
 
@@ -39,18 +39,18 @@ struct Unit2 {
         .init(rawVector: -val.v)
     }
 
-    static var i: Unit2 { .init(axis: 0) }
-    static var j: Unit2 { .init(axis: 1) }
+    public static var i: Unit2 { .init(axis: 0) }
+    public static var j: Unit2 { .init(axis: 1) }
 }
 
-struct Unit3 {
-    let v: SIMD3<Float>
+public struct Unit3: Sendable {
+    public let v: SIMD3<Float>
 
-    var x: Float { v.x }
-    var y: Float { v.y }
-    var z: Float { v.z }
+    public var x: Float { v.x }
+    public var y: Float { v.y }
+    public var z: Float { v.z }
 
-    init(axis: Int) {
+    public init(axis: Int) {
         switch axis {
         case 0:
             self.v = .init(1, 0, 0)
@@ -63,28 +63,28 @@ struct Unit3 {
         }
     }
 
-    init(rawVector: SIMD3<Float>) {
+    public init(rawVector: SIMD3<Float>) {
         self.v = rawVector
     }
 
-    init?(_ vec: SIMD3<Float>) {
+    public init?(_ vec: SIMD3<Float>) {
         guard let n = vec.normalized() else { return nil }
         self.v = n
     }
 
-    func dot(_ x: SIMD3<Float>) -> Float {
+    public func dot(_ x: SIMD3<Float>) -> Float {
         v.dot(x)
     }
 
-    func dot(_ x: Self) -> Float {
+    public func dot(_ x: Self) -> Float {
         v.dot(x.v)
     }
 
-    func cross(_ x: SIMD3<Float>) -> SIMD3<Float> {
+    public func cross(_ x: SIMD3<Float>) -> SIMD3<Float> {
         v.cross(x)
     }
 
-    func cross(_ x: Self) -> SIMD3<Float> {
+    public func cross(_ x: Self) -> SIMD3<Float> {
         v.cross(x.v)
     }
 
@@ -92,39 +92,39 @@ struct Unit3 {
         .init(rawVector: -val.v)
     }
 
-    static var i: Unit3 { .init(axis: 0) }
-    static var j: Unit3 { .init(axis: 1) }
-    static var k: Unit3 { .init(axis: 2) }
+    public static var i: Unit3 { .init(axis: 0) }
+    public static var j: Unit3 { .init(axis: 1) }
+    public static var k: Unit3 { .init(axis: 2) }
 }
 
-func numericPrecision(_ value: Float) -> Float {
+public func numericPrecision(_ value: Float) -> Float {
     let p = abs(value) * 1e-5
     return max(p, 1e-10)
 }
 
 extension Float {
-    func lerp(to: Self, _ t: Float) -> Self {
+    public func lerp(to: Self, _ t: Float) -> Self {
         self + (to - self) * t
     }
 
-    func closelyApproximates(_ other: Self) -> Bool {
+    public func closelyApproximates(_ other: Self) -> Bool {
         abs(self - other) < max(numericPrecision(self), numericPrecision(other))
     }
 }
 
 extension SIMD2 where Scalar == Float {
-    func closelyApproximates(_ other: Self) -> Bool {
+    public func closelyApproximates(_ other: Self) -> Bool {
         x.closelyApproximates(other.x) && y.closelyApproximates(other.y)
     }
 }
 
 extension SIMD3 where Scalar == Float {
-    func closelyApproximates(_ other: Self) -> Bool {
+    public func closelyApproximates(_ other: Self) -> Bool {
         x.closelyApproximates(other.x) && y.closelyApproximates(other.y) && z.closelyApproximates(other.z)
     }
 }
 
-public struct FlatSpace {
+public struct FlatSpace: Sendable {
     public let flatAxis: Axis3D
     public let ix: Int
     public let iy: Int
@@ -157,8 +157,8 @@ public struct FlatSpace {
     }
 }
 
-class ConvexTester {
-    struct Established {
+public class ConvexTester {
+    private struct Established {
         let crossNegative: Bool
         let a0: SIMD2<Float> // first edge
         let a1: SIMD2<Float>
@@ -203,7 +203,7 @@ class ConvexTester {
         }
     }
 
-    enum State {
+    private enum State {
         case empty
         case one3(SIMD3<Float>)
         case two3(SIMD3<Float>, SIMD3<Float>)
@@ -213,17 +213,17 @@ class ConvexTester {
         case concave
     }
 
-    var axis: FlatSpace?
-    var state = State.empty
+    public private(set) var axis: FlatSpace?
+    private var state = State.empty
 
-    init() {
+    public init() {
     }
 
-    init(axis: FlatSpace) {
+    public init(axis: FlatSpace) {
         self.axis = axis
     }
 
-    var isConvex: Bool {
+    public var isConvex: Bool {
         switch state {
         case .concave: false
         default: true
@@ -231,7 +231,7 @@ class ConvexTester {
     }
 
     @discardableResult
-    func addPoint(_ point: SIMD2<Float>, atEnd: Bool = true) -> Bool {
+    public func addPoint(_ point: SIMD2<Float>, atEnd: Bool = true) -> Bool {
         switch state {
         case .empty:
             state = .one2(point)
@@ -258,7 +258,7 @@ class ConvexTester {
     }
 
     @discardableResult
-    func addPoint(_ point: SIMD3<Float>, atEnd: Bool = true) -> Bool {
+    public func addPoint(_ point: SIMD3<Float>, atEnd: Bool = true) -> Bool {
         switch state {
         case .empty:
             state = .one3(point)
@@ -289,7 +289,7 @@ class ConvexTester {
         return isConvex
     }
 
-    static func test(sign: Bool, newPoint: SIMD2<Float>,
+    internal static func test(sign: Bool, newPoint: SIMD2<Float>,
                      firstEdge: (SIMD2<Float>, SIMD2<Float>),
                      lastEdge: (SIMD2<Float>, SIMD2<Float>)) -> Bool
     {
@@ -299,17 +299,17 @@ class ConvexTester {
     }
 }
 
-class PointMerge {
-    enum Method {
+public class PointMerge {
+    public enum Method: Sendable {
         case none
         case inferredPrecision
     }
-    let original: [SIMD3<Float>]
-    let minPos: SIMD3<Float>
-    let maxPos: SIMD3<Float>
-    let scale: Float
+    public let original: [SIMD3<Float>]
+    public let minPos: SIMD3<Float>
+    public let maxPos: SIMD3<Float>
+    public let scale: Float
 
-    init(original: [SIMD3<Float>], method: Method) {
+    public init(original: [SIMD3<Float>], method: Method) {
         self.original = original
         var lo = SIMD3<Float>(repeating: .infinity)
         var hi = SIMD3<Float>(repeating: -.infinity)
@@ -324,25 +324,25 @@ class PointMerge {
         mergeDuplicates(method != .none)
     }
 
-    var cells: [SIMD3<Int>: [Int]] = [:]
-    var uniquePositions: [SIMD3<Float>] = []
-    var originalToUnique: [Int: Int] = [:]
+    private var cells: [SIMD3<Int>: [Int]] = [:]
+    private var uniquePositions: [SIMD3<Float>] = []
+    private var originalToUnique: [Int: Int] = [:]
 
-    func noMerging() {
+    private func noMerging() {
         uniquePositions = original
         for i in 0 ..< original.count {
             originalToUnique[i] = i
         }
     }
 
-    func populateCells() {
+    private func populateCells() {
         for (index, pos) in original.enumerated() {
             let key = pos.quantize(at: scale)
             cells[key, default: []].append(index)
         }
     }
 
-    func nearby(_ base: SIMD3<Int>) -> [Int] {
+    private func nearby(_ base: SIMD3<Int>) -> [Int] {
         var result: [Int] = []
         for x in (base.x - 1)...(base.x + 1) {
             for y in (base.y - 1)...(base.y + 1) {
@@ -356,9 +356,9 @@ class PointMerge {
         return result
     }
 
-    var aliases: Set<Ref.Edge>  = []
+    private var aliases: Set<Ref.Edge>  = []
 
-    func generateAliases() {
+    private func generateAliases() {
         for base in cells.keys {
             guard let local = cells[base] else { fatalError() }
             let region = nearby(base)
@@ -373,7 +373,7 @@ class PointMerge {
         }
     }
 
-    func computeMerge() {
+    private func computeMerge() {
         guard !aliases.isEmpty else {
             noMerging()
             return
@@ -413,7 +413,7 @@ class PointMerge {
         }
     }
 
-    func mergeDuplicates(_ forReal: Bool) {
+    private func mergeDuplicates(_ forReal: Bool) {
         if !forReal {
             noMerging()
             return
@@ -423,19 +423,19 @@ class PointMerge {
         computeMerge()
     }
 
-    struct MergeResults {
-        let uniquePositions: [SIMD3<Float>]
-        let originalToUnique: [Int: Int]
+    public struct MergeResults: Sendable {
+        public let uniquePositions: [SIMD3<Float>]
+        public let originalToUnique: [Int: Int]
     }
 
-    var result: MergeResults {
+    public var result: MergeResults {
         .init(uniquePositions: uniquePositions, originalToUnique: originalToUnique)
     }
 }
 
 extension Array where Element == SIMD3<Float> {
 
-    func mergeRedundant(_ method: PointMerge.Method) -> PointMerge.MergeResults {
+    public func mergeRedundant(_ method: PointMerge.Method) -> PointMerge.MergeResults {
         let merge = PointMerge(original: self, method: method)
         return merge.result
     }
@@ -443,7 +443,7 @@ extension Array where Element == SIMD3<Float> {
 
 extension Optional {
 
-    var unwrapedString: String {
+    public var unwrapedString: String {
         map { "\($0)" } ?? "nil"
     }
 }

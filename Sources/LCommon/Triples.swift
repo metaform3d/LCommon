@@ -1,5 +1,5 @@
 
-public enum Trinary {
+public enum Trinary: Sendable {
     case none
     case positive
     case negative
@@ -75,7 +75,7 @@ public extension BinaryInteger {
     }
 }
 
-public enum SideListType {
+public enum SideListType: Sendable {
     case nones
     case aside
     case crossing
@@ -198,3 +198,5 @@ public extension Triangular {
         self.init(a: from.a, b: from.b, c: from.c)
     }
 }
+
+extension Triplet: Sendable where Vertex: Sendable {}

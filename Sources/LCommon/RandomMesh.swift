@@ -11,7 +11,7 @@ extension Random {
         return result
     }
     
-    func boxSides(triangleCount num: Int) -> SIMD3<Int> {
+    public func boxSides(triangleCount num: Int) -> SIMD3<Int> {
         let halfCount = Float(num) / Float(4)
         func half(_ d: SIMD3<Int>) -> Float {
             Float(d.x * d.y + d.x * d.z + d.y * d.z)

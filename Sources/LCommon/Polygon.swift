@@ -1,43 +1,43 @@
 
 extension Collection where Index == Int {
 
-    func loopClamp(_ index: Int) -> Int {
+    public func loopClamp(_ index: Int) -> Int {
         (index + count) % count
     }
 
-    func loopNext(_ index: Int) -> Int {
+    public func loopNext(_ index: Int) -> Int {
         (index + 1) % count
     }
 
-    func loopPrev(_ index: Int) -> Int {
+    public func loopPrev(_ index: Int) -> Int {
         (index + count - 1) % count
     }
 
-    func loopElt(_ index: Int) -> Element {
+    public func loopElt(_ index: Int) -> Element {
         self[index % count]
     }
 
-    func loopNextElt(_ index: Int) -> Element {
+    public func loopNextElt(_ index: Int) -> Element {
         self[loopNext(index)]
     }
 
-    func loopPrevElt(_ index: Int) -> Element {
+    public func loopPrevElt(_ index: Int) -> Element {
         self[loopPrev(index)]
     }
 
-    func loopCorner(_ index: Int) -> Ref.Triangle {
+    public func loopCorner(_ index: Int) -> Ref.Triangle {
         .init(a: loopPrev(index), b: index, c: loopNext(index))
     }
 }
 
-struct PairLoopGenerator<Source: Sequence>: Sequence {
-    struct Iterator: IteratorProtocol {
-        var source: Source.Iterator
-        var firstElement: Source.Element?
-        var lastElement: Source.Element?
-        var more = true
+public struct PairLoopGenerator<Source: Sequence>: Sequence {
+    public struct Iterator: IteratorProtocol {
+        fileprivate var source: Source.Iterator
+        fileprivate var firstElement: Source.Element?
+        fileprivate var lastElement: Source.Element?
+        fileprivate var more = true
 
-        mutating func next() -> (Source.Element, Source.Element)? {
+        public mutating func next() -> (Source.Element, Source.Element)? {
             guard more else { return nil }
             guard let elt = source.next() else {
                 more = false
@@ -56,21 +56,21 @@ struct PairLoopGenerator<Source: Sequence>: Sequence {
         }
     }
 
-    let source: Source
+    fileprivate let source: Source
 
-    func makeIterator() -> Iterator {
+    public func makeIterator() -> Iterator {
         Iterator(source: source.makeIterator())
     }
 }
 
-struct CornerLoopGenerator<Source: Sequence>: Sequence {
-    struct Iterator: IteratorProtocol {
-        var source: Source.Iterator
-        var e0: Source.Element?
-        var e1: Source.Element?
-        var prev: (Source.Element, Source.Element)?
+public struct CornerLoopGenerator<Source: Sequence>: Sequence {
+    public struct Iterator: IteratorProtocol {
+        fileprivate var source: Source.Iterator
+        fileprivate var e0: Source.Element?
+        fileprivate var e1: Source.Element?
+        fileprivate var prev: (Source.Element, Source.Element)?
 
-        mutating func next() -> Triplet<Source.Element>? {
+        public mutating func next() -> Triplet<Source.Element>? {
             switch (e0, e1, prev) {
             case (nil, nil, nil):
                 guard
@@ -100,35 +100,35 @@ struct CornerLoopGenerator<Source: Sequence>: Sequence {
         }
     }
 
-    let source: Source
+    fileprivate let source: Source
 
-    func makeIterator() -> Iterator {
+    public func makeIterator() -> Iterator {
         Iterator(source: source.makeIterator())
     }
 }
 
 extension Sequence {
 
-    var loopPairs: PairLoopGenerator<Self> {
+    public var loopPairs: PairLoopGenerator<Self> {
         PairLoopGenerator(source: self)
     }
 
-    var loopPairsArray: [(Element, Element)] {
+    public var loopPairsArray: [(Element, Element)] {
         Array(loopPairs)
     }
 
-    func loopPairsMap<T>(_ transform: (Element, Element) -> T) -> [T] {
+    public func loopPairsMap<T>(_ transform: (Element, Element) -> T) -> [T] {
         loopPairs.map { (e1, e2) in transform(e1, e2) }
     }
 
-    var loopCorners: CornerLoopGenerator<Self> {
+    public var loopCorners: CornerLoopGenerator<Self> {
         CornerLoopGenerator(source: self)
     }
 }
 
 extension Collection where Element == SIMD2<Float> {
 
-    func winding() -> Float {
+    public func winding() -> Float {
         var sum: Float = 0
         for (a, b) in loopPairs {
             sum += a.x * b.y - a.y * b.x
@@ -136,7 +136,7 @@ extension Collection where Element == SIMD2<Float> {
         return sum
     }
 
-    func isInsideConvex(_ x: Self.Element) -> Bool {
+    public func isInsideConvex(_ x: Self.Element) -> Bool {
         var reduced: Set<FloatingPointSign> = []
         for (a, b) in loopPairs {
             let v1 = b - a
@@ -146,24 +146,24 @@ extension Collection where Element == SIMD2<Float> {
         return reduced.count == 1
     }
 
-    var average: Element {
+    public var average: Element {
         reduce(.zero, +) / Float(count)
     }
 }
 
 extension Collection where Element == SIMD3<Float> {
 
-    var average: Element {
+    public var average: Element {
         reduce(.zero, +) / Float(count)
     }
 
-    func newellNormal() -> Unit3? {
+    public func newellNormal() -> Unit3? {
         guard count >= 3 else { return nil }
         let sum: SIMD3<Float> = loopPairs.reduce(.zero) { sum, pair in sum + pair.0.cross(pair.1) }
         return .init(sum)
     }
 
-    func newellPlane() -> Plane? {
+    public func newellPlane() -> Plane? {
         guard let norm = newellNormal() else { return nil }
         return .init(normal: norm, p0: average)
     }
@@ -171,7 +171,7 @@ extension Collection where Element == SIMD3<Float> {
 
 extension Collection where Element == SIMD2<Float>, Index == Int {
 
-    func decomposeConvexSubloops(clockwise: Bool? = nil) -> [[Int]] {
+    public func decomposeConvexSubloops(clockwise: Bool? = nil) -> [[Int]] {
         let cw = clockwise ?? (winding() < 0)
         func verifyTriangle(a: Int, b: Int, c: Int) -> Bool {
             let triangle = [self[a], self[b], self[c]]
@@ -245,7 +245,7 @@ extension Collection where Element == SIMD2<Float>, Index == Int {
 
 // MARK: Straight Skeleton Fragments
 
-protocol PolygonVector: SIMD where Scalar == Float {
+public protocol PolygonVector: SIMD where Scalar == Float {
     var length: Scalar { get }
     func dot(_ other: Self) -> Scalar
 }
@@ -254,15 +254,20 @@ protocol PolygonVector: SIMD where Scalar == Float {
 extension SIMD2: PolygonVector where Scalar == Float {}
 extension SIMD3: PolygonVector where Scalar == Float {}
 
-struct InsetCorner<Vec: PolygonVector> {
-    let pos: Vec
-    let v: Vec
+public struct InsetCorner<Vec: PolygonVector> {
+    public let pos: Vec
+    public let v: Vec
+
+    public init(pos: Vec, v: Vec) {
+        self.pos = pos
+        self.v = v
+    }
 }
 
 extension Collection where Index == Int {
 
     /// Computes minimum offset before a corner vertex collapses
-    func firstCollapseOffset<Vec: PolygonVector>() -> Float?
+    public func firstCollapseOffset<Vec: PolygonVector>() -> Float?
         where Element == InsetCorner<Vec>
     {
         guard count > 2 else { return nil }
@@ -286,7 +291,7 @@ extension Collection where Index == Int {
     }
 
     /// Computes the minimum offset before a vertex crashes into a non-adjacent edge (Split Event).
-    func firstSplitOffset<Vec: PolygonVector>() -> Float?
+    public func firstSplitOffset<Vec: PolygonVector>() -> Float?
         where Element == InsetCorner<Vec>
     {
         let n = count
@@ -347,7 +352,7 @@ extension Collection where Index == Int {
         return minSplitOffset == .infinity ? nil : minSplitOffset
     }
 
-    func insetPolygon<Vec: PolygonVector>(_ offset: Float) -> [Vec]
+    public func insetPolygon<Vec: PolygonVector>(_ offset: Float) -> [Vec]
         where Element == InsetCorner<Vec>
     {
         map { $0.pos + $0.v * offset }
@@ -356,7 +361,7 @@ extension Collection where Index == Int {
 
 extension Collection where Element == SIMD2<Float> {
 
-    func insetCorners() -> [InsetCorner<SIMD2<Float>>] {
+    public func insetCorners() -> [InsetCorner<SIMD2<Float>>] {
         guard count > 2 else { return [] }
 
         var result: [InsetCorner<SIMD2<Float>>] = []
@@ -392,7 +397,7 @@ extension Collection where Element == SIMD2<Float> {
         return result
     }
 
-    func simpleInset(offset: Float) -> [SIMD2<Float>] {
+    public func simpleInset(offset: Float) -> [SIMD2<Float>] {
         let corners = insetCorners()
         return corners.insetPolygon(offset)
     }
@@ -400,7 +405,7 @@ extension Collection where Element == SIMD2<Float> {
 
 extension Collection where Element == SIMD3<Float> {
 
-    func insetCorners(customNormal: Unit3? = nil) -> [InsetCorner<SIMD3<Float>>] {
+    public func insetCorners(customNormal: Unit3? = nil) -> [InsetCorner<SIMD3<Float>>] {
         guard count > 2, let windingUnit = newellNormal() else { return [] }
 
         var up = windingUnit.v
@@ -431,9 +436,14 @@ extension Collection where Element == SIMD3<Float> {
         return result
     }
 
-    func simpleInset(offset: Float) -> [SIMD3<Float>] {
+    public func simpleInset(offset: Float) -> [SIMD3<Float>] {
         let corners = insetCorners()
         return corners.insetPolygon(offset)
     }
 }
 
+extension PairLoopGenerator: Sendable where Source: Sendable {}
+
+extension CornerLoopGenerator: Sendable where Source: Sendable {}
+
+extension InsetCorner: Sendable where Vec: Sendable {}

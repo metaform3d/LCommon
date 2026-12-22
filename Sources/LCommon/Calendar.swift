@@ -1,5 +1,5 @@
 /// Gregorian calendar arithmetic. Months are numbered 1...12.
-public enum Gregorian {
+public enum Gregorian: Sendable {
     /// Every 4th year, except centuries not divisible by 400 (1900 no, 2000 yes).
     public static func isLeapYear(_ year: Int) -> Bool {
         year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)

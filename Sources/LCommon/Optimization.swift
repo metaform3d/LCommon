@@ -1,4 +1,4 @@
-protocol ContinuousVectorModel {
+public protocol ContinuousVectorModel {
     associatedtype Scalar: BinaryFloatingPoint
 
     var delta: Scalar { get }
@@ -9,7 +9,7 @@ protocol ContinuousVectorModel {
 extension ContinuousVectorModel {
 
     // Perform a simple gradient descent to find some local minimum.
-    func optimize() -> [Scalar] {
+    public func optimize() -> [Scalar] {
         var fvec = firstState()
         var next = fvec
         var w0 = cost(fvec)
@@ -53,24 +53,24 @@ extension ContinuousVectorModel {
     }
 }
 
-protocol Genotype: CustomStringConvertible {
+public protocol Genotype: CustomStringConvertible {
     static func createRandom() -> Self
 //    func cross(with: Self) -> Self
     func mutate() -> Self
 }
 
-class GenePool<Member: Genotype> {
-    var cuttoffFraction = Float(0.1)
-    var transferFraction = Float(0.2)
-    var population: [Member] = []
+public class GenePool<Member: Genotype> {
+    public var cuttoffFraction = Float(0.1)
+    public var transferFraction = Float(0.2)
+    public var population: [Member] = []
 
-    init(populationSize: Int) {
+    public init(populationSize: Int) {
         for _ in 1 ... populationSize {
             population.append(Member.createRandom())
         }
     }
 
-    func select(fitness: [Float]) {
+    public func select(fitness: [Float]) {
         let sortedPairs = population.enumerated().sorted { (a, b) -> Bool in
             fitness[a.0] > fitness[b.0]
         }
@@ -112,7 +112,7 @@ class GenePool<Member: Genotype> {
     }
 }
 
-protocol AnnealableState: Sendable {
+public protocol AnnealableState: Sendable {
     associatedtype Delta: Sendable
 
     var energy: Double { get }
@@ -125,7 +125,7 @@ protocol AnnealableState: Sendable {
 
 extension AnnealableState {
 
-    static func tempSchedule(value: Double, count: Int, exponent: Double = 3.0) -> some Sequence<Double> {
+    public static func tempSchedule(value: Double, count: Int, exponent: Double = 3.0) -> some Sequence<Double> {
         IndexBasedSequence { i in
             guard i < count else { return nil }
             let progress = Double(i) / Double(count)
@@ -133,13 +133,13 @@ extension AnnealableState {
         }
     }
 
-    static func shouldAccept(deltaE: Double, temperature: Double) -> Bool {
+    public static func shouldAccept(deltaE: Double, temperature: Double) -> Bool {
         guard deltaE >= 0 else { return true }
         guard temperature > 0 else { return false }
         return Double.random(in: 0.0..<1.0) < maths.exp(-deltaE / temperature)
     }
 
-    mutating func optimize(targetEnergy: Double, maxIterations: Int, tempExponent: Double = 3) {
+    public mutating func optimize(targetEnergy: Double, maxIterations: Int, tempExponent: Double = 3) {
         //let initialGap = max(energy - targetEnergy, 1e-8)
         let infoN = maxIterations / 5
         var info = 1
@@ -170,7 +170,7 @@ extension AnnealableState {
         }
     }
 
-    mutating func optimizeParallel(
+    public mutating func optimizeParallel(
         targetEnergy: Double,
         maxIterations: Int,
         batchSize: Int = 32,
@@ -191,7 +191,7 @@ extension AnnealableState {
         }
     }
 
-    func generateIndependentDeltas(_ count: Int) -> [Delta] {
+    public func generateIndependentDeltas(_ count: Int) -> [Delta] {
         var batch: [Delta] = []
         batch.reserveCapacity(count)
         for _ in 0 ..< (count * 2) {
@@ -205,7 +205,7 @@ extension AnnealableState {
         return batch
     }
 
-    func evaluateInParallel(deltas: [Delta], temperature: Double) async -> [Delta] {
+    private func evaluateInParallel(deltas: [Delta], temperature: Double) async -> [Delta] {
         return await withTaskGroup(of: Delta?.self) { group in
             for delta in deltas {
                 group.addTask {

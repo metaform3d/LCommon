@@ -1,5 +1,5 @@
 
-public enum Axis2D: Int, CustomStringConvertible {
+public enum Axis2D: Int, CustomStringConvertible, Sendable {
     case x = 0
     case y = 1
 
@@ -36,7 +36,7 @@ public extension Axis2D {
     }
 }
 
-public enum Axis3D: Int, CustomStringConvertible {
+public enum Axis3D: Int, CustomStringConvertible, Sendable {
     case x = 0
     case y = 1
     case z = 2
@@ -96,6 +96,11 @@ public enum Axis3D: Int, CustomStringConvertible {
 public struct Box<Vector> where Vector: SIMD, Vector.Scalar: BinaryFloatingPoint {
     public let min: Vector
     public let max: Vector
+
+    public init(min: Vector, max: Vector) {
+        self.min = min
+        self.max = max
+    }
 
     public var size: Vector { max - min }
 
@@ -213,9 +218,9 @@ public extension Box where Vector == SIMD3<Float> {
 public typealias Box2 = Box<SIMD2<Float>>
 public typealias Box3 = Box<SIMD3<Float>>
 
-public enum Ref {
+public enum Ref: Sendable {
 
-    public struct Edge: Hashable, Comparable, Equatable, ExpressibleByArrayLiteral, CustomStringConvertible {
+    public struct Edge: Hashable, Comparable, Equatable, ExpressibleByArrayLiteral, CustomStringConvertible, Sendable {
         public let a: Int
         public let b: Int
 
@@ -229,7 +234,7 @@ public enum Ref {
             self.init(a: elements[0], b: elements[1])
         }
 
-        var canonical: Edge {
+        public var canonical: Edge {
             if a < b { return self }
             return Edge(a: b, b: a)
         }
@@ -284,7 +289,7 @@ public enum Ref {
         public var description: String { "(\(a)-\(b))"}
     }
 
-    public struct DirectedEdge: Hashable, Comparable, Equatable, CustomStringConvertible {
+    public struct DirectedEdge: Hashable, Comparable, Equatable, CustomStringConvertible, Sendable {
         public let a: Int
         public let b: Int
 
@@ -311,7 +316,7 @@ public enum Ref {
         public var description: String { "[\(a)-\(b)>"}
     }
 
-    public struct Triangle: Hashable, Comparable, Equatable, CustomStringConvertible, Triangular {
+    public struct Triangle: Hashable, Comparable, Equatable, CustomStringConvertible, Triangular, Sendable {
         public let a: Int
         public let b: Int
         public let c: Int
@@ -322,7 +327,7 @@ public enum Ref {
             self.c = c
         }
 
-        var canonical: Triangle {
+        public var canonical: Triangle {
             if a < b && a < c {
                 return self
             }
@@ -395,8 +400,8 @@ public enum Ref {
         }
 
         public struct ArrayIterator: IteratorProtocol {
-            let triangles: [Int]
-            var offset = 0
+            public let triangles: [Int]
+            public var offset = 0
 
             public mutating func next() -> Triangle? {
                 guard offset < triangles.count else { return nil }
@@ -416,7 +421,7 @@ extension Array where Element == Ref.Triangle {
     /// Computes the Voronoi tessellation from any Delaunay triangulation (2D or 3D).
     /// - Returns: An array where `result[i]` contains the CCW-ordered array of triangle
     ///   indices that form the Voronoi cell for vertex `i`. Handles open boundaries.
-    func delaunayToVoronoi() -> [[Int]] {
+    public func delaunayToVoronoi() -> [[Int]] {
         var edgeToTriangle = [Ref.DirectedEdge: Int]()
         var vertexToOutgoing = [Int: [Int]]()
         var maxVertex = -1
@@ -477,32 +482,54 @@ extension Array where Element == Ref.Triangle {
     }
 }
 
-struct Edge2 {
-    let a: SIMD2<Float>
-    let b: SIMD2<Float>
+public struct Edge2: Sendable {
+    public let a: SIMD2<Float>
+    public let b: SIMD2<Float>
+
+    public init(a: SIMD2<Float>, b: SIMD2<Float>) {
+        self.a = a
+        self.b = b
+    }
 }
 
-struct Edge3 {
-    let a: SIMD3<Float>
-    let b: SIMD3<Float>
+public struct Edge3: Sendable {
+    public let a: SIMD3<Float>
+    public let b: SIMD3<Float>
+
+    public init(a: SIMD3<Float>, b: SIMD3<Float>) {
+        self.a = a
+        self.b = b
+    }
 }
 
-struct Triangle2: Triangular {
-    let a: SIMD2<Float>
-    let b: SIMD2<Float>
-    let c: SIMD2<Float>
+public struct Triangle2: Triangular, Sendable {
+    public let a: SIMD2<Float>
+    public let b: SIMD2<Float>
+    public let c: SIMD2<Float>
+
+    public init(a: SIMD2<Float>, b: SIMD2<Float>, c: SIMD2<Float>) {
+        self.a = a
+        self.b = b
+        self.c = c
+    }
 }
 
-struct Triangle3: Triangular {
-    let a: SIMD3<Float>
-    let b: SIMD3<Float>
-    let c: SIMD3<Float>
+public struct Triangle3: Triangular, Sendable {
+    public let a: SIMD3<Float>
+    public let b: SIMD3<Float>
+    public let c: SIMD3<Float>
 
-    var normal: Unit3? {
+    public init(a: SIMD3<Float>, b: SIMD3<Float>, c: SIMD3<Float>) {
+        self.a = a
+        self.b = b
+        self.c = c
+    }
+
+    public var normal: Unit3? {
         .init((b - a).cross(c - a))
     }
     
-    var circumcenter: SIMD3<Float> {
+    public var circumcenter: SIMD3<Float> {
         let e1 = b - a
         let e2 = c - a
 
@@ -523,7 +550,7 @@ struct Triangle3: Triangular {
 
 extension Triangle2 {
 
-    init<C>(
+    public init<C>(
         ref: Ref.Triangle,
         points: C
     ) where C: Collection, C.Element == SIMD2<Float>, C.Index == Int {
@@ -533,7 +560,7 @@ extension Triangle2 {
 
 extension Triangle3 {
 
-    init<C>(
+    public init<C>(
         ref: Ref.Triangle,
         points: C
     ) where C: Collection, C.Element == SIMD3<Float>, C.Index == Int {
@@ -541,36 +568,36 @@ extension Triangle3 {
     }
 }
 
-struct Plane {
-    let normal: Unit3
-    let distance: Float
+public struct Plane: Sendable {
+    public let normal: Unit3
+    public let distance: Float
 
-    init(normal: Unit3, distance: Float) {
+    public init(normal: Unit3, distance: Float) {
         self.normal = normal
         self.distance = distance
     }
 
-    init(normal: Unit3, p0: SIMD3<Float>) {
+    public init(normal: Unit3, p0: SIMD3<Float>) {
         self.normal = normal
         self.distance = -normal.dot(p0)
     }
 
-    init?(a: SIMD3<Float>, b: SIMD3<Float>, c: SIMD3<Float>) {
+    public init?(a: SIMD3<Float>, b: SIMD3<Float>, c: SIMD3<Float>) {
         guard let norm = Unit3((b - a).cross(c - a)) else { return nil }
         self.init(normal: norm, p0: a)
     }
 
-    func distance(to point: SIMD3<Float>) -> Float {
+    public func distance(to point: SIMD3<Float>) -> Float {
         normal.dot(point) + distance
     }
 
-    struct PointPreflight {
-        let position: SIMD3<Float>
-        let distance: Float
-        let side: Trinary
+    public struct PointPreflight: Sendable {
+        public let position: SIMD3<Float>
+        public let distance: Float
+        public let side: Trinary
     }
 
-    func preflight(pos: SIMD3<Float>, tolerance: Float) -> PointPreflight {
+    public func preflight(pos: SIMD3<Float>, tolerance: Float) -> PointPreflight {
         let dist = distance(to: pos)
         return .init(
             position: pos,
@@ -579,7 +606,7 @@ struct Plane {
         )
     }
 
-    func intersectEdge(p0: PointPreflight, p1: PointPreflight) -> SIMD3<Float>? {
+    public func intersectEdge(p0: PointPreflight, p1: PointPreflight) -> SIMD3<Float>? {
         guard p0.side != p1.side else { return nil }
         if p0.side == .none { return p0.position }
         if p1.side == .none { return p1.position }
@@ -587,13 +614,13 @@ struct Plane {
         return p0.position.lerp(to: p1.position, f)
     }
 
-    struct EdgeRange: CustomStringConvertible {
-        let exact: Float
-        let radius: Float
-        let near0: Bool
-        let near1: Bool
+    public struct EdgeRange: CustomStringConvertible, Sendable {
+        public let exact: Float
+        public let radius: Float
+        public let near0: Bool
+        public let near1: Bool
 
-        var description: String {
+        public var description: String {
             switch (near0, near1) {
             case (true, true):
                 "both"
@@ -607,7 +634,7 @@ struct Plane {
         }
     }
 
-    func intersectEdge(p0: SIMD3<Float>, p1: SIMD3<Float>, tol: Float) -> EdgeRange? {
+    public func intersectEdge(p0: SIMD3<Float>, p1: SIMD3<Float>, tol: Float) -> EdgeRange? {
         let dist0 = distance(to: p0)
         let dist1 = distance(to: p1)
         let near0 = abs(dist0) < tol
@@ -636,7 +663,7 @@ struct Plane {
         return .init(exact: f0, radius: radius, near0: false, near1: false)
     }
 
-    init?(fitting points: [SIMD3<Float>]) {
+    public init?(fitting points: [SIMD3<Float>]) {
         guard !points.isEmpty else { return nil }
 
         let centroid = points.average
@@ -667,18 +694,18 @@ struct Plane {
     }
 }
 
-struct HalfPlane {
-    let normal: SIMD2<Float>
-    let bias: Float
+public struct HalfPlane: Sendable {
+    public let normal: SIMD2<Float>
+    public let bias: Float
 
-    init?(p0: SIMD2<Float>, p1: SIMD2<Float>) {
+    public init?(p0: SIMD2<Float>, p1: SIMD2<Float>) {
         let vec = p0 - p1
         guard let unit = vec.normalized() else { return nil }
         self.normal = unit.counterclockwise90
         self.bias = p0.dot(normal)
     }
 
-    func sign(_ p: SIMD2<Float>) -> Int {
+    public func sign(_ p: SIMD2<Float>) -> Int {
         let b = p.dot(normal)
         if b.closelyApproximates(bias) {
             return 0
@@ -689,7 +716,7 @@ struct HalfPlane {
 
 extension Ref.Edge {
 
-    static func findAllChains(edges: Set<Ref.Edge>, startHint: Int? = nil) -> [[Int]] {
+    public static func findAllChains(edges: Set<Ref.Edge>, startHint: Int? = nil) -> [[Int]] {
         var connection: [Int: Set<Int>] = [:]
         for edge in edges {
             connection[edge.a, default: []].insert(edge.b)
@@ -737,18 +764,18 @@ extension Ref.Edge {
     }
 }
 
-struct Contour {
-    let point: [Int: SIMD2<Float>]
-    let directionalEdge: [Int: [Int]]
-    let cw: Bool
+public struct Contour: Sendable {
+    public let point: [Int: SIMD2<Float>]
+    public let directionalEdge: [Int: [Int]]
+    public let cw: Bool
 
-    init(point: [Int: SIMD2<Float>], directionalEdge: [Int: [Int]], clockwise: Bool) {
+    public init(point: [Int: SIMD2<Float>], directionalEdge: [Int: [Int]], clockwise: Bool) {
         self.point = point
         self.directionalEdge = directionalEdge
         self.cw = clockwise
     }
 
-    init(polygon: [Int], cuts: [Ref.Edge], pos: (Int) -> SIMD3<Float>) {
+    public init(polygon: [Int], cuts: [Ref.Edge], pos: (Int) -> SIMD3<Float>) {
         let points3 = polygon.map(pos)
         let axis = Box3(fitting: points3).flatSpace
         var indices = polygon
@@ -778,11 +805,11 @@ struct Contour {
         self.init(point: points, directionalEdge: dEdge, clockwise: cw)
     }
 
-    func pos(_ i: Int) -> SIMD2<Float> {
+    public func pos(_ i: Int) -> SIMD2<Float> {
         point[i]!
     }
 
-    func spin() -> [[Int]] {
+    public func spin() -> [[Int]] {
         var result: [[Int]] = []
         var edges = directionalEdge
         let sign: Float = cw ? 1 : -1
@@ -819,15 +846,17 @@ struct Contour {
         return result
     }
 
-    func makeConvex(list: [Int]) -> [[Int]] {
+    public func makeConvex(list: [Int]) -> [[Int]] {
         guard list.count > 3 else { return [list] }
         let figure = list.map(pos)
         let indirect = figure.decomposeConvexSubloops(clockwise: cw)
         return indirect.map { sublist in sublist.map { list[$0] }}
     }
 
-    func spinConvex() -> [[Int]] {
+    public func spinConvex() -> [[Int]] {
         let loops = spin()
         return loops.flatMap(makeConvex)
     }
 }
+
+extension Box: Sendable where Vector: Sendable {}

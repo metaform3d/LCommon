@@ -1,14 +1,14 @@
 import Synchronization
 
-enum AsyncContainerError: Error {
+public enum AsyncContainerError: Error, Sendable {
     case computedValueDeferred
     case waitingForComputedValue
 }
 
-final class AsyncContainer<Value: Sendable>: Sendable {
-    typealias ValueClosure = @Sendable () async throws -> Value?
-    typealias ResultContinuation = CheckedContinuation<Value?, Error>
-    struct Compute {
+public final class AsyncContainer<Value: Sendable>: Sendable {
+    public typealias ValueClosure = @Sendable () async throws -> Value?
+    private typealias ResultContinuation = CheckedContinuation<Value?, Error>
+    private struct Compute {
         let ident: UInt64
         let task: Task<Void, Never>
         let continuations: [ResultContinuation]
@@ -30,7 +30,7 @@ final class AsyncContainer<Value: Sendable>: Sendable {
         }
     }
 
-    enum State {
+    private enum State {
         case valid(Result<Value?, Error>)
         case deferred(ValueClosure)
         case waiting(Compute)
@@ -58,6 +58,8 @@ final class AsyncContainer<Value: Sendable>: Sendable {
     private let state: Mutex<State> = .init(.valid(.success(nil)))
     private let nextId = Atomic<UInt64>(0)
 
+    public init() {}
+
     deinit {
         let list = state.withLock { $0.continuations }
         for continuation in list {
@@ -65,7 +67,7 @@ final class AsyncContainer<Value: Sendable>: Sendable {
         }
     }
 
-    var valueSnapshot: Value? {
+    public var valueSnapshot: Value? {
         get throws {
             try state.withLock { state in
                 switch state {
@@ -80,11 +82,11 @@ final class AsyncContainer<Value: Sendable>: Sendable {
         }
     }
 
-    func setValue(_ value: Value?) {
+    public func setValue(_ value: Value?) {
         setAndBroadcast(.success(value))
     }
 
-    func setValue(immediate: Bool, _ closure: @escaping ValueClosure) {
+    public func setValue(immediate: Bool, _ closure: @escaping ValueClosure) {
         state.withLock { state in
             switch state {
             case .valid, .deferred:
@@ -100,7 +102,7 @@ final class AsyncContainer<Value: Sendable>: Sendable {
         }
     }
 
-    func getValue() async throws -> Value? {
+    public func getValue() async throws -> Value? {
         try await withCheckedThrowingContinuation { cont in
             let result: Result<Value?, Error>? = state.withLock { state in
                 switch state {

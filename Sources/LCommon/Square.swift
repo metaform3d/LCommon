@@ -9,14 +9,14 @@ public protocol GridProtocol {
     func contains(_ spot: Square) -> Bool
 }
 
-struct XYGridIterator<S>: Sequence, IteratorProtocol where S: Sequence, S.Element == Square {
-    var source: S.Iterator
+public struct XYGridIterator<S>: Sequence, IteratorProtocol where S: Sequence, S.Element == Square {
+    private var source: S.Iterator
 
-    init(_ seq: S) {
+    public init(_ seq: S) {
         self.source = seq.makeIterator()
     }
 
-    mutating func next() -> (Int, Int)? {
+    public mutating func next() -> (Int, Int)? {
         guard let square = source.next() else { return nil }
         return (square.x, square.y)
     }
@@ -24,15 +24,15 @@ struct XYGridIterator<S>: Sequence, IteratorProtocol where S: Sequence, S.Elemen
 
 extension GridProtocol {
 
-    var count: Int { size.x * size.y }
+    public var count: Int { size.x * size.y }
 
-    var basis: Square.Grid { .init(size: size) }
+    public var basis: Square.Grid { .init(size: size) }
 
-    var allXY: XYGridIterator<SquareSeq> {
+    public var allXY: XYGridIterator<SquareSeq> {
         .init(allSquares)
     }
 
-    func contains(x: Int, y: Int) -> Bool {
+    public func contains(x: Int, y: Int) -> Bool {
         contains(.init(x: x, y: y))
     }
 }
@@ -109,8 +109,8 @@ public struct Square:
     }
 
     public struct GridIterator: Sequence, IteratorProtocol {
-        let grid: Grid
-        var source: any IteratorProtocol<Int>
+        fileprivate let grid: Grid
+        fileprivate var source: any IteratorProtocol<Int>
 
         public mutating func next() -> Square? {
             guard let i = source.next() else { return nil }
@@ -121,6 +121,11 @@ public struct Square:
     public struct Grid: GridProtocol, Equatable, Sendable {
         public let width: Int
         public let height: Int
+
+        public init(width: Int, height: Int) {
+            self.width = width
+            self.height = height
+        }
 
         public var size: Square { .init(x: width, y: height) }
 
@@ -154,6 +159,11 @@ public struct Square:
     public struct OffsetGrid: GridProtocol, Equatable, Sendable {
         public let base: Square.Grid
         public let offset: Square
+
+        public init(base: Square.Grid, offset: Square) {
+            self.base = base
+            self.offset = offset
+        }
 
         public var size: Square { base.size }
 

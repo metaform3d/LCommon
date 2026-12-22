@@ -1,10 +1,10 @@
 
-enum BufferType: CaseIterable {
+public enum BufferType: CaseIterable, Sendable {
     case position
     case normal
     case texture
 
-    var dimension: Int {
+    public var dimension: Int {
         switch self {
         case .texture: return 2
         default: return 3
@@ -12,7 +12,7 @@ enum BufferType: CaseIterable {
     }
 }
 
-protocol MeshAttributeElement {
+public protocol MeshAttributeElement {
     func lerp(to: Self, _ t: Float) -> Self
     func closelyApproximates(_ other: Self) -> Bool
     static var zero: Self { get }
@@ -22,72 +22,77 @@ extension Float: MeshAttributeElement { }
 extension SIMD2: MeshAttributeElement where SIMD2.Scalar == Float { }
 extension SIMD3: MeshAttributeElement where SIMD3.Scalar == Float { }
 
-protocol MeshGeometryProviding {
+public protocol MeshGeometryProviding {
     var pointCount: Int { get }
     func getBuffer<E: MeshAttributeElement>(type: BufferType, _ elementType: E.Type) -> [E]?
     func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void)
 }
 
-protocol BufferScheme {
+public protocol BufferScheme {
     associatedtype Element: MeshAttributeElement
     static var type: BufferType { get }
 }
 
 extension BufferType {
-    struct Position: BufferScheme {
-        typealias Element = SIMD3<Float>
-        static var type: BufferType { .position }
+    public struct Position: BufferScheme, Sendable {
+        public init() {}
+        public typealias Element = SIMD3<Float>
+        public static var type: BufferType { .position }
     }
-    struct Normal: BufferScheme {
-        typealias Element = SIMD3<Float>
-        static var type: BufferType { .normal }
+    public struct Normal: BufferScheme, Sendable {
+        public init() {}
+        public typealias Element = SIMD3<Float>
+        public static var type: BufferType { .normal }
     }
-    struct Texture: BufferScheme {
-        typealias Element = SIMD2<Float>
-        static var type: BufferType { .texture }
+    public struct Texture: BufferScheme, Sendable {
+        public init() {}
+        public typealias Element = SIMD2<Float>
+        public static var type: BufferType { .texture }
     }
 }
 
 extension BufferScheme where Self == BufferType.Position {
-    static var position: BufferType.Position { BufferType.Position() }
+    public static var position: BufferType.Position { BufferType.Position() }
 }
 extension BufferScheme where Self == BufferType.Normal {
-    static var normal: BufferType.Normal { BufferType.Normal() }
+    public static var normal: BufferType.Normal { BufferType.Normal() }
 }
 extension BufferScheme where Self == BufferType.Texture {
-    static var texture: BufferType.Texture { BufferType.Texture() }
+    public static var texture: BufferType.Texture { BufferType.Texture() }
 }
 
 extension MeshGeometryProviding {
 
-    func enumeratePolygons(_ closure: (any Collection<Int>) -> Void) {
+    public func enumeratePolygons(_ closure: (any Collection<Int>) -> Void) {
         enumeratePolygons(topology: false, closure)
     }
 
-    func buffer<S: BufferScheme>(_: S) -> [S.Element]? {
+    public func buffer<S: BufferScheme>(_: S) -> [S.Element]? {
         getBuffer(type: S.type, S.Element.self)
     }
 
-    var bounds: Box3 {
+    public var bounds: Box3 {
         guard let pnt = buffer(.position) else { fatalError() }
         return .init(fitting: pnt)
     }
 }
 
-struct EmptyMesh: MeshGeometryProviding {
-    let pointCount = 0
+public struct EmptyMesh: MeshGeometryProviding, Sendable {
+    public let pointCount = 0
 
-    func getBuffer<E>(type: BufferType, _ elementType: E.Type) -> [E]? where E : MeshAttributeElement {
+    public init() {}
+
+    public func getBuffer<E>(type: BufferType, _ elementType: E.Type) -> [E]? where E : MeshAttributeElement {
         type == .position ? [] : nil
     }
 
-    func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
+    public func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
     }
 }
 
 extension MeshGeometryProviding {
 
-    var dbMeshInfo: String {
+    public var dbMeshInfo: String {
         guard let pnt = buffer(.position) else { return "invalid" }
         var count = 0
         enumeratePolygons { _ in count += 1 }
@@ -101,13 +106,18 @@ extension MeshGeometryProviding {
     }
 }
 
-struct RemapPointsMesh: MeshGeometryProviding {
-    let source: MeshGeometryProviding
-    let remap: ([SIMD3<Float>]) -> [SIMD3<Float>]
+public struct RemapPointsMesh: MeshGeometryProviding {
+    public let source: MeshGeometryProviding
+    public let remap: ([SIMD3<Float>]) -> [SIMD3<Float>]
 
-    var pointCount: Int { return source.pointCount }
+    public init(source: MeshGeometryProviding, remap: @escaping ([SIMD3<Float>]) -> [SIMD3<Float>]) {
+        self.source = source
+        self.remap = remap
+    }
 
-    func getBuffer<E: MeshAttributeElement>(type: BufferType, _ elementType: E.Type) -> [E]? {
+    public var pointCount: Int { return source.pointCount }
+
+    public func getBuffer<E: MeshAttributeElement>(type: BufferType, _ elementType: E.Type) -> [E]? {
         switch type {
         case .position:
             guard let buf = source.getBuffer(type: type, SIMD3<Float>.self) else { return nil }
@@ -117,43 +127,47 @@ struct RemapPointsMesh: MeshGeometryProviding {
         }
     }
 
-    func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
+    public func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
         source.enumeratePolygons(topology: topology, closure)
     }
 }
 
 extension MeshGeometryProviding {
-    func translated(by offset: SIMD3<Float>) -> some MeshGeometryProviding {
+    public func translated(by offset: SIMD3<Float>) -> some MeshGeometryProviding {
         RemapPointsMesh(source: self) { array in
             array.map { $0 + offset }
         }
     }
 
-    func rotated(by quat: Quat) -> some MeshGeometryProviding {
+    public func rotated(by quat: Quat) -> some MeshGeometryProviding {
         RemapPointsMesh(source: self) { array in
             array.map { quat.act($0) }
         }
     }
 
-    func scaled(by scale: Float) -> some MeshGeometryProviding {
+    public func scaled(by scale: Float) -> some MeshGeometryProviding {
         RemapPointsMesh(source: self) { array in
             array.map { $0 * scale }
         }
     }
 
-    func scaled(by scale: SIMD3<Float>) -> some MeshGeometryProviding {
+    public func scaled(by scale: SIMD3<Float>) -> some MeshGeometryProviding {
         RemapPointsMesh(source: self) { array in
             array.map { $0 * scale }
         }
     }
 }
 
-struct CombinedMeshes: MeshGeometryProviding {
-    let meshes: [MeshGeometryProviding]
+public struct CombinedMeshes: MeshGeometryProviding {
+    public let meshes: [MeshGeometryProviding]
 
-    var pointCount: Int { meshes.reduce(0) { $0 + $1.pointCount } }
+    public init(meshes: [MeshGeometryProviding]) {
+        self.meshes = meshes
+    }
 
-    func getBuffer<E>(type: BufferType, _ elementType: E.Type) -> [E]? where E : MeshAttributeElement {
+    public var pointCount: Int { meshes.reduce(0) { $0 + $1.pointCount } }
+
+    public func getBuffer<E>(type: BufferType, _ elementType: E.Type) -> [E]? where E : MeshAttributeElement {
         var result: [E] = []
         for mesh in meshes {
             guard let buffer = mesh.getBuffer(type: type, elementType) else { return nil }
@@ -162,7 +176,7 @@ struct CombinedMeshes: MeshGeometryProviding {
         return result
     }
     
-    func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
+    public func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
         var base = 0
         for mesh in meshes {
             mesh.enumeratePolygons(topology: topology) { poly in
@@ -175,22 +189,38 @@ struct CombinedMeshes: MeshGeometryProviding {
 
 extension Array where Element == any MeshGeometryProviding {
 
-    func combined() -> any MeshGeometryProviding {
+    public func combined() -> any MeshGeometryProviding {
         CombinedMeshes(meshes: self)
     }
 }
 
-struct GeneralStoredMesh: MeshGeometryProviding {
-    var points: [SIMD3<Float>]
-    var polyCounts: [Int]
-    var polygons: [Int]
-    var topologyPolygons: [Int]?
-    var textureUVs: [SIMD2<Float>]?
-    var normals: [SIMD3<Float>]?
+public struct GeneralStoredMesh: MeshGeometryProviding, Sendable {
+    public var points: [SIMD3<Float>]
+    public var polyCounts: [Int]
+    public var polygons: [Int]
+    public var topologyPolygons: [Int]?
+    public var textureUVs: [SIMD2<Float>]?
+    public var normals: [SIMD3<Float>]?
 
-    var pointCount: Int { return points.count }
+    public init(
+        points: [SIMD3<Float>],
+        polyCounts: [Int],
+        polygons: [Int],
+        topologyPolygons: [Int]? = nil,
+        textureUVs: [SIMD2<Float>]? = nil,
+        normals: [SIMD3<Float>]? = nil
+    ) {
+        self.points = points
+        self.polyCounts = polyCounts
+        self.polygons = polygons
+        self.topologyPolygons = topologyPolygons
+        self.textureUVs = textureUVs
+        self.normals = normals
+    }
 
-    func getBuffer<E>(type: BufferType, _ elementType: E.Type) -> [E]? where E : MeshAttributeElement {
+    public var pointCount: Int { return points.count }
+
+    public func getBuffer<E>(type: BufferType, _ elementType: E.Type) -> [E]? where E : MeshAttributeElement {
         switch type {
         case .position:
             return points as? [E]
@@ -201,7 +231,7 @@ struct GeneralStoredMesh: MeshGeometryProviding {
         }
     }
 
-    func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
+    public func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
         let polys = topology ? (topologyPolygons ?? polygons) : polygons
         var base = 0
         for count in polyCounts {
@@ -212,14 +242,20 @@ struct GeneralStoredMesh: MeshGeometryProviding {
     }
 }
 
-struct QuadMesh: MeshGeometryProviding {
-    var points: [SIMD3<Float>]
-    var textureUVs: [SIMD2<Float>]?
-    var quads: [Int]
+public struct QuadMesh: MeshGeometryProviding, Sendable {
+    public var points: [SIMD3<Float>]
+    public var textureUVs: [SIMD2<Float>]?
+    public var quads: [Int]
+
+    public init(points: [SIMD3<Float>], textureUVs: [SIMD2<Float>]? = nil, quads: [Int]) {
+        self.points = points
+        self.textureUVs = textureUVs
+        self.quads = quads
+    }
     
-    var pointCount: Int { return points.count }
+    public var pointCount: Int { return points.count }
     
-    func getBuffer<E: MeshAttributeElement>(type: BufferType, _ elementType: E.Type) -> [E]? {
+    public func getBuffer<E: MeshAttributeElement>(type: BufferType, _ elementType: E.Type) -> [E]? {
         if case .texture = type, let uvs = textureUVs {
             return uvs as? [E]
         }
@@ -227,7 +263,7 @@ struct QuadMesh: MeshGeometryProviding {
         return points as? [E]
     }
     
-    func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
+    public func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
         for i in stride(from: 0, to: quads.count, by: 4) {
             closure(quads[i ..< i + 4])
         }
@@ -236,13 +272,13 @@ struct QuadMesh: MeshGeometryProviding {
 
 extension QuadMesh {
 
-    init() {
+    public init() {
         self.points = []
         self.textureUVs = nil
         self.quads = []
     }
 
-    mutating func append(_ other: QuadMesh) {
+    public mutating func append(_ other: QuadMesh) {
         if points.isEmpty && textureUVs == nil && other.textureUVs != nil {
             textureUVs = []
         }
@@ -256,7 +292,7 @@ extension QuadMesh {
         }
     }
     
-    init(rowStep: SIMD3<Float>, colStep: SIMD3<Float>, rows: Int, cols: Int, base: SIMD3<Float> = SIMD3<Float>(), flip: Bool = false, uvs: Bool = false)
+    public init(rowStep: SIMD3<Float>, colStep: SIMD3<Float>, rows: Int, cols: Int, base: SIMD3<Float> = SIMD3<Float>(), flip: Bool = false, uvs: Bool = false)
     {
         var points: [SIMD3<Float>] = []
         for ix in 0 ... rows {
@@ -298,7 +334,7 @@ extension QuadMesh {
         }
     }
     
-    static func boxThing(approximateTriangles: Int, uvs: Bool) -> QuadMesh {
+    public static func boxThing(approximateTriangles: Int, uvs: Bool) -> QuadMesh {
         let divs = Random().boxSides(triangleCount: approximateTriangles)
         let maxd = max(divs.x, divs.y, divs.z)
         let length = 1 / Float(maxd)
@@ -317,7 +353,7 @@ extension QuadMesh {
         return res
     }
 
-    static func sweep(row: [SIMD3<Float>], by vector: SIMD3<Float>, count: Int) -> QuadMesh {
+    public static func sweep(row: [SIMD3<Float>], by vector: SIMD3<Float>, count: Int) -> QuadMesh {
         guard count > 0 else { return .init() }
         var quads: [Int] = []
         var points = row
@@ -335,7 +371,7 @@ extension QuadMesh {
         return .init(points: points, quads: quads)
     }
 
-    static func loft(
+    public static func loft(
         on axis: Axis3D,
         along range: ClosedRange<Float> = 0 ... 1,
         steps: Int,
@@ -365,7 +401,7 @@ extension QuadMesh {
         return .init(points: points, quads: quads)
     }
 
-    static var unitCube: QuadMesh {
+    public static var unitCube: QuadMesh {
         let point: [SIMD3<Float>] = [
             .init(0, 0, 0),
             .init(0, 0, 1),
@@ -387,7 +423,7 @@ extension QuadMesh {
         return QuadMesh(points: point.map { $0 - 0.5 }, quads: quad)
     }
 
-    static func unitRect(on axis: Axis3D, divisions: SIMD2<Int> = [1, 1]) -> QuadMesh {
+    public static func unitRect(on axis: Axis3D, divisions: SIMD2<Int> = [1, 1]) -> QuadMesh {
         let base: SIMD3<Float> = axis.lift([-0.5, -0.5])
         let dx = axis.lift([1 / Float(divisions[0]), 0])
         let dy = axis.lift([0, 1 / Float(divisions[1])])
@@ -395,14 +431,20 @@ extension QuadMesh {
     }
 }
 
-struct TriMesh: MeshGeometryProviding {
-    let points: [SIMD3<Float>]
-    let textureUVs: [SIMD2<Float>]?
-    let triangles: [Int]
+public struct TriMesh: MeshGeometryProviding, Sendable {
+    public let points: [SIMD3<Float>]
+    public let textureUVs: [SIMD2<Float>]?
+    public let triangles: [Int]
 
-    var pointCount: Int { return points.count }
+    public init(points: [SIMD3<Float>], textureUVs: [SIMD2<Float>]? = nil, triangles: [Int]) {
+        self.points = points
+        self.textureUVs = textureUVs
+        self.triangles = triangles
+    }
 
-    func getBuffer<E: MeshAttributeElement>(type: BufferType, _ elementType: E.Type) -> [E]? {
+    public var pointCount: Int { return points.count }
+
+    public func getBuffer<E: MeshAttributeElement>(type: BufferType, _ elementType: E.Type) -> [E]? {
         if case .texture = type, let uvs = textureUVs {
             return uvs as? [E]
         }
@@ -410,7 +452,7 @@ struct TriMesh: MeshGeometryProviding {
         return points as? [E]
     }
 
-    func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
+    public func enumeratePolygons(topology: Bool, _ closure: (any Collection<Int>) -> Void) {
         for i in stride(from: 0, to: triangles.count, by: 3) {
             closure(triangles[i ..< i + 3])
         }
@@ -419,7 +461,7 @@ struct TriMesh: MeshGeometryProviding {
 
 extension TriMesh {
 
-    init(tri: [Ref.Triangle], ivert: some IVectorTable<SIMD3<Int32>>, scale: IntConversion) {
+    public init(tri: [Ref.Triangle], ivert: some IVectorTable<SIMD3<Int32>>, scale: IntConversion) {
         self.init(
             points: (0 ..< ivert.count).map { scale.float3(ivert[$0]) },
             textureUVs: nil,
@@ -429,29 +471,29 @@ extension TriMesh {
 }
 
 extension TriMesh {
-    struct Point {
-        let mesh: TriMesh
-        let index: Int
+    public struct Point: Sendable {
+        public let mesh: TriMesh
+        public let index: Int
 
-        var position: SIMD3<Float> {
+        public var position: SIMD3<Float> {
             return mesh.points[index]
         }
 
-        var uv: SIMD2<Float>? {
+        public var uv: SIMD2<Float>? {
             return mesh.textureUVs?[index]
         }
     }
 
-    struct PointIterator: IteratorProtocol {
-        typealias Element = Point
-        let mesh: TriMesh
-        var index = 0
+    public struct PointIterator: IteratorProtocol {
+        public typealias Element = Point
+        public let mesh: TriMesh
+        public var index = 0
 
-        init(mesh: TriMesh) {
+        public init(mesh: TriMesh) {
             self.mesh = mesh
         }
 
-        mutating func next() -> Point? {
+        public mutating func next() -> Point? {
             guard index < mesh.pointCount else { return nil }
             let point = Point(mesh: mesh, index: index)
             index += 1
@@ -459,7 +501,7 @@ extension TriMesh {
         }
     }
 
-    var pointRef: SpawnerSequence<PointIterator> {
+    public var pointRef: SpawnerSequence<PointIterator> {
         SpawnerSequence {
             PointIterator(mesh: self)
         }
@@ -467,17 +509,17 @@ extension TriMesh {
 }
 
 extension TriMesh {
-    struct VertexIterator: IteratorProtocol {
-        let mesh: TriMesh
-        let offset: Int
-        var index = 0
+    public struct VertexIterator: IteratorProtocol {
+        public let mesh: TriMesh
+        public let offset: Int
+        public var index = 0
 
-        init(mesh: TriMesh, offset: Int) {
+        public init(mesh: TriMesh, offset: Int) {
             self.mesh = mesh
             self.offset = offset
         }
 
-        mutating func next() -> Point? {
+        public mutating func next() -> Point? {
             guard index < 3 else { return nil }
             let point = Point(mesh: mesh, index: mesh.triangles[offset + index])
             index += 1
@@ -485,33 +527,33 @@ extension TriMesh {
         }
     }
 
-    struct TriangleRef {
-        let mesh: TriMesh
-        var offset: Int
+    public struct TriangleRef: Sendable {
+        public let mesh: TriMesh
+        public var offset: Int
 
-        var geometricNormal: SIMD3<Float>? {
+        public var geometricNormal: SIMD3<Float>? {
             let p0 = mesh.points[mesh.triangles[offset + 0]]
             let p1 = mesh.points[mesh.triangles[offset + 1]]
             let p2 = mesh.points[mesh.triangles[offset + 2]]
             return (p1 - p0).cross(p2 - p0).normalized()
         }
 
-        var vertices: SpawnerSequence<VertexIterator> {
+        public var vertices: SpawnerSequence<VertexIterator> {
             SpawnerSequence {
                 VertexIterator(mesh: mesh, offset: offset)
             }
         }
     }
 
-    struct TriangleIterator: IteratorProtocol {
-        let mesh: TriMesh
-        var offset = 0
+    public struct TriangleIterator: IteratorProtocol {
+        public let mesh: TriMesh
+        public var offset = 0
 
-        init(mesh: TriMesh) {
+        public init(mesh: TriMesh) {
             self.mesh = mesh
         }
 
-        mutating func next() -> TriangleRef? {
+        public mutating func next() -> TriangleRef? {
             guard offset < mesh.triangles.count else { return nil }
             let tri = TriangleRef(mesh: mesh, offset: offset)
             offset += 3
@@ -519,7 +561,7 @@ extension TriMesh {
         }
     }
 
-    var triangleRef: SpawnerSequence<TriangleIterator> {
+    public var triangleRef: SpawnerSequence<TriangleIterator> {
         SpawnerSequence {
             TriangleIterator(mesh: self)
         }
@@ -528,7 +570,7 @@ extension TriMesh {
 
 extension Array where Element == Int {
 
-    mutating func unspoolTriangles<C: Collection<Int>>(indices: C) {
+    public mutating func unspoolTriangles<C: Collection<Int>>(indices: C) {
         var a: Int?
         var b: Int?
         for k in indices {
@@ -546,7 +588,7 @@ extension Array where Element == Int {
 
 extension TriMesh {
 
-    init(from other: some MeshGeometryProviding) {
+    public init(from other: some MeshGeometryProviding) {
         guard let pnt = other.buffer(.position) else { fatalError() }
         self.points = pnt
         self.textureUVs = other.buffer(.texture)
@@ -557,10 +599,11 @@ extension TriMesh {
         self.triangles = tris
     }
 
-    init(quad: QuadMesh) {
+    public init(quad: QuadMesh) {
         var tris: [Int] = []
-        for i in stride(from: 0, to: quad.quads.count, by: 4) {
-            tris.append(contentsOf: [i, i + 1, i + 2, i, i + 2, i + 3])
+        let q = quad.quads
+        for i in stride(from: 0, to: q.count, by: 4) {
+            tris.append(contentsOf: [q[i], q[i + 1], q[i + 2], q[i], q[i + 2], q[i + 3]])
         }
         self.points = quad.points
         self.textureUVs = quad.textureUVs
@@ -568,7 +611,7 @@ extension TriMesh {
     }
 }
 
-struct BinCollapse<Value: MeshAttributeElement> {
+internal struct BinCollapse<Value: MeshAttributeElement> {
 
     private var bins: [(value: Value, indices: [Int])] = []
 

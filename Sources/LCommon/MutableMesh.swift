@@ -1,4 +1,4 @@
-protocol MeshCoordinateSpace: SIMDScalar, Hashable, Codable {
+public protocol MeshCoordinateSpace: SIMDScalar, Hashable, Codable {
     func lerp(to other: Self, _ t: Float) -> Self
 }
 
@@ -6,7 +6,7 @@ extension Float: MeshCoordinateSpace { }
 
 extension Int32: MeshCoordinateSpace { }
 
-protocol MeshCoordinateVector {
+public protocol MeshCoordinateVector {
     associatedtype Scalar: MeshCoordinateSpace
     func lerp(to other: Self, _ t: Float) -> Self
 }
@@ -14,14 +14,14 @@ protocol MeshCoordinateVector {
 // Most specific overload: resolves the ambiguity between the generic version below
 // and Vector.swift's floating-point SIMD3.lerp.
 extension SIMD3 where Scalar == Float {
-    func lerp(to other: Self, _ t: Float) -> Self {
+    public func lerp(to other: Self, _ t: Float) -> Self {
         self + (other - self) * t
     }
 }
 
 extension SIMD3: MeshCoordinateVector where Scalar: MeshCoordinateSpace {
 
-    func lerp(to other: Self, _ t: Float) -> Self {
+    public func lerp(to other: Self, _ t: Float) -> Self {
         .init(
             x.lerp(to: other.x, t),
             y.lerp(to: other.y, t),
@@ -30,7 +30,7 @@ extension SIMD3: MeshCoordinateVector where Scalar: MeshCoordinateSpace {
     }
 }
 
-protocol MutableMeshProtocol {
+public protocol MutableMeshProtocol {
     associatedtype Vector: MeshCoordinateVector
     associatedtype PointIndexSequence: Sequence<Int>
     associatedtype PolygonSequence: Sequence<(Int, Poly)>
@@ -58,7 +58,7 @@ protocol MutableMeshProtocol {
 
 extension MutableMeshProtocol {
 
-    func multiStore<B: BufferScheme>(
+    public func multiStore<B: BufferScheme>(
         _ scheme: B,
         _ value: B.Element,
         for point: Int,
@@ -69,7 +69,7 @@ extension MutableMeshProtocol {
         }
     }
 
-    func setPolygonAttribute<B: BufferScheme>(
+    public func setPolygonAttribute<B: BufferScheme>(
         _ id: Int,
         _ scheme: B,
         values: some Collection<B.Element>
@@ -81,20 +81,20 @@ extension MutableMeshProtocol {
         }
     }
 
-    func polygonWrap<B: BufferScheme>(_ id: Int, _ scheme: B) -> [Int: B.Element] {
+    public func polygonWrap<B: BufferScheme>(_ id: Int, _ scheme: B) -> [Int: B.Element] {
         .init(uniqueKeysWithValues: polygon(id).compactMap { point in
             guard let val = lookup(scheme, for: point, polygon: id) else { return nil }
             return (point, val)
         })
     }
 
-    func applyPolygonWrap<B: BufferScheme>(_ id: Int, _ scheme: B, wrap: [Int: B.Element]) {
+    public func applyPolygonWrap<B: BufferScheme>(_ id: Int, _ scheme: B, wrap: [Int: B.Element]) {
         for (point, val) in wrap {
             store(scheme, val, for: point, polygon: id)
         }
     }
 
-    func edgesAtVertex(point: Int) -> Set<Ref.Edge> {
+    public func edgesAtVertex(point: Int) -> Set<Ref.Edge> {
         let ids = polygonsAtVertex(point: point)
         guard !ids.isEmpty else { return [] }
         var edgeStar: Set<Ref.Edge> = []
@@ -107,7 +107,7 @@ extension MutableMeshProtocol {
         return edgeStar
     }
 
-    func vertexFan(point: Int) -> (polygonSequence: [Int], isLoop: Bool)? {
+    public func vertexFan(point: Int) -> (polygonSequence: [Int], isLoop: Bool)? {
         let star = edgesAtVertex(point: point)
         guard !star.isEmpty else { return nil }
         var polyPair: Set<Ref.Edge> = []
@@ -141,7 +141,7 @@ extension MutableMeshProtocol {
         return result.best
     }
 
-    func splitEdge(a: Int, b: Int, t: Float) -> Int {
+    public func splitEdge(a: Int, b: Int, t: Float) -> Int {
         let edge = Ref.Edge(a: a, b: b)
         let pointIndex = addPoint(pointPos(a).lerp(to: pointPos(b), t))
 
@@ -166,7 +166,7 @@ extension MutableMeshProtocol {
         return pointIndex
     }
 
-    func recompose(polygon id: Int, division: [Poly]) {
+    public func recompose(polygon id: Int, division: [Poly]) {
         let uvWrap = polygonWrap(id, .texture)
         let normWrap = polygonWrap(id, .normal)
         delete(polygon: id)
@@ -180,7 +180,7 @@ extension MutableMeshProtocol {
 }
 
 // values at vertices, but which may be different at different polygon corners
-class AttributeCornerStore<Value: MeshAttributeElement> {
+private class AttributeCornerStore<Value: MeshAttributeElement> {
     var continuous: [Int: Value] = [:]
     var perPolygon: [Int: [Int: Value]] = [:]
 
@@ -276,31 +276,31 @@ class AttributeCornerStore<Value: MeshAttributeElement> {
     }
 }
 
-final class MeshAdjacency {
-    enum Topology {
+public final class MeshAdjacency {
+    public enum Topology: Sendable {
         case open
         case manifold
         case nonmanifold
     }
 
-    struct PolygonAdjacent<Key: Hashable> {
+    public struct PolygonAdjacent<Key: Hashable> {
         private var table: [Key: Set<Int>] = [:]
 
-        subscript(_ key: Key) -> Set<Int>? {
+        public subscript(_ key: Key) -> Set<Int>? {
             table[key]
         }
 
-        var keys: Dictionary<Key, Set<Int>>.Keys { table.keys }
+        public var keys: Dictionary<Key, Set<Int>>.Keys { table.keys }
 
-        var tableEnumeration: some Sequence<(Key, Set<Int>)> { table.map { ($0.key, $0.value) } }
+        public var tableEnumeration: some Sequence<(Key, Set<Int>)> { table.map { ($0.key, $0.value) } }
 
         @discardableResult
-        mutating func add(_ key: Key, _ id: Int) -> Int {
+        fileprivate mutating func add(_ key: Key, _ id: Int) -> Int {
             table[key, default: []].insert(id)
             return table[key]!.count
         }
 
-        mutating func remove(_ key: Key, _ id: Int) {
+        fileprivate mutating func remove(_ key: Key, _ id: Int) {
             guard var pols = table[key] else { fatalError() }
             pols.remove(id)
             if pols.isEmpty {
@@ -311,10 +311,10 @@ final class MeshAdjacency {
         }
     }
 
-    var pointsToPolygons = PolygonAdjacent<Int>()
-    var edgesToPolygons = PolygonAdjacent<Ref.Edge>()
+    public private(set) var pointsToPolygons = PolygonAdjacent<Int>()
+    public private(set) var edgesToPolygons = PolygonAdjacent<Ref.Edge>()
 
-    func add(id: Int, poly: some Collection<Int>) {
+    internal func add(id: Int, poly: some Collection<Int>) {
         for point in poly {
             pointsToPolygons.add(point, id)
         }
@@ -324,7 +324,7 @@ final class MeshAdjacency {
         }
     }
 
-    func remove(id: Int, poly: some Collection<Int>) {
+    internal func remove(id: Int, poly: some Collection<Int>) {
         for point in poly {
             pointsToPolygons.remove(point, id)
         }
@@ -334,7 +334,7 @@ final class MeshAdjacency {
     }
 }
 
-final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
+public final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
 
     private var pointPositions: [Vector]
     private var polygons = PezArray<Poly>()
@@ -343,58 +343,58 @@ final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
     private var normals = AttributeCornerStore<SIMD3<Float>>()
     private var textureUVs = AttributeCornerStore<SIMD2<Float>>()
 
-    init(pointPositions: [Vector] = []) {
+    public init(pointPositions: [Vector] = []) {
         self.pointPositions = pointPositions
     }
 
-    var pointIndices: Dictionary<Int, Set<Int>>.Keys {
+    public var pointIndices: Dictionary<Int, Set<Int>>.Keys {
         adjacency.pointsToPolygons.keys
     }
 
-    func pointPos(_ index: Int) -> Vector {
+    public func pointPos(_ index: Int) -> Vector {
         pointPositions[index]
     }
 
-    func polygon(_ id: Int) -> Poly {
+    public func polygon(_ id: Int) -> Poly {
         guard let poly = polygons[id] else { fatalError() }
         return poly
     }
 
-    func polygonsAtVertex(point: Int) -> Set<Int> {
+    public func polygonsAtVertex(point: Int) -> Set<Int> {
         adjacency.pointsToPolygons[point] ?? []
     }
 
-    func polygonsAtEdge(_ edge: Ref.Edge) -> Set<Int> {
+    public func polygonsAtEdge(_ edge: Ref.Edge) -> Set<Int> {
         adjacency.edgesToPolygons[edge] ?? []
     }
 
-    func enumeratedPolygons() -> some Sequence<(Int, Poly)> {
+    public func enumeratedPolygons() -> some Sequence<(Int, Poly)> {
         polygons.enumerated()
     }
 
-    func enumeratedEdges() -> some Sequence<(Ref.Edge, Set<Int>)> {
+    public func enumeratedEdges() -> some Sequence<(Ref.Edge, Set<Int>)> {
         adjacency.edgesToPolygons.tableEnumeration
     }
 
-    func addPoint(_ point: Vector) -> Int {
+    public func addPoint(_ point: Vector) -> Int {
         let pointIndex = pointPositions.count
         pointPositions.append(point)
         return pointIndex
     }
 
     @discardableResult
-    func addPolygon(_ polygon: [Int]) -> Int {
+    public func addPolygon(_ polygon: [Int]) -> Int {
         assert(Set(polygon).count == polygon.count, "points not unique")
         let id = polygons.append(polygon)
         adjacency.add(id: id, poly: polygon)
         return id
     }
 
-    func movePoint(_ index: Int, to position: Vector) {
+    public func movePoint(_ index: Int, to position: Vector) {
         pointPositions[index] = position
     }
 
-    func editPolygon(_ id: Int, to list: [Int]) {
+    public func editPolygon(_ id: Int, to list: [Int]) {
         guard let poly = polygons[id] else { fatalError() }
         let obsolete = Set(poly).subtracting(list)
         textureUVs.delete(polygon: id, points: obsolete)
@@ -404,7 +404,7 @@ final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
         adjacency.add(id: id, poly: list)
     }
 
-    func delete(polygon id: Int) {
+    public func delete(polygon id: Int) {
         guard let poly = polygons[id] else { return }
         adjacency.remove(id: id, poly: poly)
         textureUVs.delete(polygon: id)
@@ -412,7 +412,7 @@ final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
         polygons.delete(id: id)
     }
 
-    func lookup<B: BufferScheme>(_ scheme: B, for point: Int, polygon id: Int) -> B.Element? {
+    public func lookup<B: BufferScheme>(_ scheme: B, for point: Int, polygon id: Int) -> B.Element? {
         switch B.type {
         case .texture:
             return textureUVs.lookup(point: point, polygon: id) as? B.Element
@@ -423,7 +423,7 @@ final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
         }
     }
 
-    func store<B: BufferScheme>(_ scheme: B, _ value: B.Element, for point: Int, polygon id: Int) {
+    public func store<B: BufferScheme>(_ scheme: B, _ value: B.Element, for point: Int, polygon id: Int) {
         switch B.type {
         case .texture:
             guard let lval = value as? SIMD2<Float> else { fatalError() }
@@ -436,7 +436,7 @@ final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
         }
     }
 
-    func multiStore<B: BufferScheme>(
+    public func multiStore<B: BufferScheme>(
         _ scheme: B,
         _ value: B.Element,
         for point: Int,
@@ -458,7 +458,7 @@ final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
         }
     }
 
-    func setPolygonAttribute<B: BufferScheme>(
+    public func setPolygonAttribute<B: BufferScheme>(
         _ id: Int,
         _ scheme: B,
         values: some Collection<B.Element>
@@ -481,7 +481,7 @@ final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
         }
     }
 
-    func polygonWrap<B: BufferScheme>(polygon id: Int, _ scheme: B) -> [Int: B.Element] {
+    public func polygonWrap<B: BufferScheme>(polygon id: Int, _ scheme: B) -> [Int: B.Element] {
         let poly = polygon(id)
         switch B.type {
         case .texture:
@@ -493,7 +493,7 @@ final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
         }
     }
 
-    func applyPolygonWrap<B: BufferScheme>(
+    public func applyPolygonWrap<B: BufferScheme>(
         _ id: Int,
         _ scheme: B,
         wrap: [Int: B.Element]
@@ -517,18 +517,18 @@ final class MutableMesh<Vector: MeshCoordinateVector>: MutableMeshProtocol {
     }
 }
 
-typealias MutableMeshF = MutableMesh<SIMD3<Float>>
-typealias MutableMeshI = MutableMesh<SIMD3<Int32>>
+public typealias MutableMeshF = MutableMesh<SIMD3<Float>>
+public typealias MutableMeshI = MutableMesh<SIMD3<Int32>>
 
 /// Wrap a mesh with a vector type conversion
-final class MutableMeshConvert<Base, Vector>: MutableMeshProtocol
+public final class MutableMeshConvert<Base, Vector>: MutableMeshProtocol
     where Base: MutableMeshProtocol, Vector: MeshCoordinateVector
 {
-    let base: Base
-    let toVec: (Base.Vector) -> Vector
-    let fromVec: (Vector) -> Base.Vector
+    public let base: Base
+    private let toVec: (Base.Vector) -> Vector
+    private let fromVec: (Vector) -> Base.Vector
 
-    init(
+    public init(
         base: Base,
         toVec: @escaping (Base.Vector) -> Vector,
         fromVec: @escaping (Vector) -> Base.Vector
@@ -538,66 +538,66 @@ final class MutableMeshConvert<Base, Vector>: MutableMeshProtocol
         self.fromVec = fromVec
     }
 
-    var pointIndices: some Sequence<Int> {
+    public var pointIndices: some Sequence<Int> {
         base.pointIndices
     }
 
-    func pointPos(_ point: Int) -> Vector {
+    public func pointPos(_ point: Int) -> Vector {
         toVec(base.pointPos(point))
     }
 
-    func polygon(_ id: Int) -> Poly {
+    public func polygon(_ id: Int) -> Poly {
         base.polygon(id)
     }
     
-    func polygonsAtVertex(point: Int) -> Set<Int> {
+    public func polygonsAtVertex(point: Int) -> Set<Int> {
         base.polygonsAtVertex(point: point)
     }
     
-    func polygonsAtEdge(_ edge: Ref.Edge) -> Set<Int> {
+    public func polygonsAtEdge(_ edge: Ref.Edge) -> Set<Int> {
         base.polygonsAtEdge(edge)
     }
 
-    func enumeratedPolygons() -> some Sequence<(Int, Poly)> {
+    public func enumeratedPolygons() -> some Sequence<(Int, Poly)> {
         base.enumeratedPolygons()
     }
 
-    func enumeratedEdges() -> some Sequence<(Ref.Edge, Set<Int>)> {
+    public func enumeratedEdges() -> some Sequence<(Ref.Edge, Set<Int>)> {
         base.enumeratedEdges()
     }
 
-    func addPoint(_ position: Vector) -> Int {
+    public func addPoint(_ position: Vector) -> Int {
         base.addPoint(fromVec(position))
     }
 
-    func addPolygon(_ polygon: Poly) -> Int {
+    public func addPolygon(_ polygon: Poly) -> Int {
         base.addPolygon(polygon)
     }
     
-    func movePoint(_ index: Int, to position: Vector) {
+    public func movePoint(_ index: Int, to position: Vector) {
         base.movePoint(index, to: fromVec(position))
     }
 
-    func editPolygon(_ id: Int, to list: Poly) {
+    public func editPolygon(_ id: Int, to list: Poly) {
         base.editPolygon(id, to: list)
     }
     
-    func delete(polygon: Int) {
+    public func delete(polygon: Int) {
         base.delete(polygon: polygon)
     }
     
-    func lookup<B>(_ scheme: B, for point: Int, polygon id: Int) -> B.Element? where B : BufferScheme {
+    public func lookup<B>(_ scheme: B, for point: Int, polygon id: Int) -> B.Element? where B : BufferScheme {
         base.lookup(scheme, for: point, polygon: id)
     }
     
-    func store<B>(_ scheme: B, _ value: B.Element, for point: Int, polygon id: Int) where B : BufferScheme {
+    public func store<B>(_ scheme: B, _ value: B.Element, for point: Int, polygon id: Int) where B : BufferScheme {
         base.store(scheme, value, for: point, polygon: id)
     }
 }
 
 extension MutableMeshConvert where Base.Vector == SIMD3<Float>, Vector == SIMD3<Int32> {
 
-    convenience init(base: Base, precision: NumericPrecision) {
+    public convenience init(base: Base, precision: NumericPrecision) {
         let scale = IntConversion(
             for: base.pointIndices.lazy.map { base.pointPos($0) },
             precision: precision
@@ -617,19 +617,19 @@ extension MutableMeshConvert where Base.Vector == SIMD3<Float>, Vector == SIMD3<
     }
 }
 
-final class EditOverlayMesh<Base>: MutableMeshProtocol where Base: MutableMeshProtocol {
-    struct AttrIndex: Hashable {
+public final class EditOverlayMesh<Base>: MutableMeshProtocol where Base: MutableMeshProtocol {
+    private struct AttrIndex: Hashable {
         let id: Int
         let point: Int
     }
-    let base: Base
-    var pointPositions: ArrayOverride<Base.Vector>
-    var polygons: PezArrayOverride<Poly>
-    var adjacency: MeshAdjacency?
-    var textureUVs: DictionaryOverride<AttrIndex, SIMD2<Float>>
-    var normals: DictionaryOverride<AttrIndex, SIMD3<Float>>
+    public let base: Base
+    private var pointPositions: ArrayOverride<Base.Vector>
+    private var polygons: PezArrayOverride<Poly>
+    private var adjacency: MeshAdjacency?
+    private var textureUVs: DictionaryOverride<AttrIndex, SIMD2<Float>>
+    private var normals: DictionaryOverride<AttrIndex, SIMD3<Float>>
 
-    init(base: Base) {
+    public init(base: Base) {
         self.base = base
 
         let pointCount = base.pointIndices.max().map { $0 + 1 } ?? 0
@@ -646,7 +646,7 @@ final class EditOverlayMesh<Base>: MutableMeshProtocol where Base: MutableMeshPr
         }
     }
 
-    var changedTopology: MeshAdjacency {
+    private var changedTopology: MeshAdjacency {
         if let adj = adjacency { return adj }
         adjacency = .init()
         for (id, poly) in base.enumeratedPolygons() {
@@ -655,64 +655,64 @@ final class EditOverlayMesh<Base>: MutableMeshProtocol where Base: MutableMeshPr
         return adjacency!
     }
 
-    var pointIndices: Set<Int> {
+    public var pointIndices: Set<Int> {
         guard let adjacency else { return Set(base.pointIndices) }
         return Set(adjacency.pointsToPolygons.keys)
     }
 
-    func pointPos(_ point: Int) -> Base.Vector {
+    public func pointPos(_ point: Int) -> Base.Vector {
         pointPositions[point]!
     }
     
-    func polygon(_ id: Int) -> Poly {
+    public func polygon(_ id: Int) -> Poly {
         polygons[id]!
     }
     
-    func polygonsAtVertex(point: Int) -> Set<Int> {
+    public func polygonsAtVertex(point: Int) -> Set<Int> {
         guard let adjacency else { return base.polygonsAtVertex(point: point) }
         return adjacency.pointsToPolygons[point] ?? []
     }
     
-    func polygonsAtEdge(_ edge: Ref.Edge) -> Set<Int> {
+    public func polygonsAtEdge(_ edge: Ref.Edge) -> Set<Int> {
         guard let adjacency else { return base.polygonsAtEdge(edge) }
         return adjacency.edgesToPolygons[edge] ?? []
     }
 
-    func enumeratedPolygons() -> some Sequence<(Int, Poly)> {
+    public func enumeratedPolygons() -> some Sequence<(Int, Poly)> {
         polygons.enumerated()
     }
 
-    func enumeratedEdges() -> some Sequence<(Ref.Edge, Set<Int>)> {
+    public func enumeratedEdges() -> some Sequence<(Ref.Edge, Set<Int>)> {
         guard let adjacency else { return base.enumeratedEdges() }
         return adjacency.edgesToPolygons.tableEnumeration as! Base.EdgeSequence
     }
 
-    func addPoint(_ position: Base.Vector) -> Int {
+    public func addPoint(_ position: Base.Vector) -> Int {
         let pointIndex = pointPositions.count
         pointPositions.append(position)
         return pointIndex
     }
     
     @discardableResult
-    func addPolygon(_ polygon: [Int]) -> Int {
+    public func addPolygon(_ polygon: [Int]) -> Int {
         assert(Set(polygon).count == polygon.count, "points not unique")
         let id = polygons.append(polygon)
         changedTopology.add(id: id, poly: polygon)
         return id
     }
 
-    func movePoint(_ index: Int, to position: Base.Vector) {
+    public func movePoint(_ index: Int, to position: Base.Vector) {
         pointPositions[index] = position
     }
 
-    func deleteAttr(id: Int, points: some Sequence<Int>) {
+    private func deleteAttr(id: Int, points: some Sequence<Int>) {
         for point in points {
             textureUVs[.init(id: id, point: point)] = nil
             normals[.init(id: id, point: point)] = nil
         }
     }
 
-    func editPolygon(_ id: Int, to list: [Int]) {
+    public func editPolygon(_ id: Int, to list: [Int]) {
         guard let poly = polygons[id] else { fatalError() }
         let obsolete = Set(poly).subtracting(list)
         deleteAttr(id: id, points: obsolete)
@@ -721,14 +721,14 @@ final class EditOverlayMesh<Base>: MutableMeshProtocol where Base: MutableMeshPr
         changedTopology.add(id: id, poly: list)
     }
 
-    func delete(polygon id: Int) {
+    public func delete(polygon id: Int) {
         guard let poly = polygons[id] else { return }
         changedTopology.remove(id: id, poly: poly)
         deleteAttr(id: id, points: poly)
         polygons.delete(id: id)
     }
 
-    func lookup<B>(_ scheme: B, for point: Int, polygon id: Int) -> B.Element? where B : BufferScheme {
+    public func lookup<B>(_ scheme: B, for point: Int, polygon id: Int) -> B.Element? where B : BufferScheme {
         switch B.type {
         case .texture:
             return textureUVs[.init(id: id, point: point)] as? B.Element
@@ -739,7 +739,7 @@ final class EditOverlayMesh<Base>: MutableMeshProtocol where Base: MutableMeshPr
         }
     }
     
-    func store<B>(_ scheme: B, _ value: B.Element, for point: Int, polygon id: Int) where B : BufferScheme {
+    public func store<B>(_ scheme: B, _ value: B.Element, for point: Int, polygon id: Int) where B : BufferScheme {
         switch B.type {
         case .texture:
             textureUVs[.init(id: id, point: point)] = (value as! SIMD2<Float>)
@@ -779,7 +779,7 @@ private struct AttributeArray<Value: MeshAttributeElement> {
 
 extension MutableMesh where Vector == SIMD3<Float> {
 
-    static var unitCube: MutableMesh {
+    public static var unitCube: MutableMesh {
         let s = Float(0.5)
         let cube = MutableMesh(
             pointPositions: [
@@ -808,7 +808,7 @@ extension MutableMesh where Vector == SIMD3<Float> {
         return cube
     }
 
-    convenience init<M>(copying src: M) where M: MutableMeshProtocol, M.Vector == SIMD3<Float> {
+    public convenience init<M>(copying src: M) where M: MutableMeshProtocol, M.Vector == SIMD3<Float> {
         var src2point: [Int: Int] = [:]
         var src2id: [Int: Int] = [:]
         var pos: [SIMD3<Float>] = []
@@ -843,7 +843,7 @@ extension MutableMesh where Vector == SIMD3<Float> {
         }
     }
 
-    var asMesh: GeneralStoredMesh {
+    public var asMesh: GeneralStoredMesh {
         var outPosition: [SIMD3<Float>] = []
         var outTexture = AttributeArray(source: textureUVs)
         var outNormal = AttributeArray(source: normals)
@@ -902,7 +902,7 @@ extension MutableMesh where Vector == SIMD3<Float> {
 
 extension MutableMeshProtocol where Vector == SIMD3<Float> {
 
-    var topology: MeshAdjacency.Topology {
+    public var topology: MeshAdjacency.Topology {
         let edgeSharing = enumeratedEdges().map { $0.1.count }
         let maxSharing = edgeSharing.max()!
         if maxSharing > 2 { return .nonmanifold }
@@ -912,7 +912,7 @@ extension MutableMeshProtocol where Vector == SIMD3<Float> {
         return .manifold
     }
 
-    var orientable: Bool {
+    public var orientable: Bool {
         for (edge, ids) in enumeratedEdges() {
             if ids.count > 2 { return false }
             if ids.count < 2 { continue }
@@ -929,7 +929,7 @@ extension MutableMeshProtocol where Vector == SIMD3<Float> {
         return true
     }
 
-    func geometricNormal(_ id: Int) -> Unit3? {
+    public func geometricNormal(_ id: Int) -> Unit3? {
         let poly = polygon(id)
         for k in 0 ..< poly.count {
             let a = pointPos(poly.loopPrevElt(k))
@@ -943,13 +943,13 @@ extension MutableMeshProtocol where Vector == SIMD3<Float> {
         return nil
     }
 
-    func setPolygonFlat(_ id: Int) {
+    public func setPolygonFlat(_ id: Int) {
         guard let unit = geometricNormal(id) else { fatalError() }
         let poly = polygon(id)
         setPolygonAttribute(id, .normal, values: repeatElement(unit.v, count: poly.count))
     }
 
-    func setSquareUVs(_ id: Int) {
+    public func setSquareUVs(_ id: Int) {
         let poly = polygon(id)
         guard poly.count == 4 else { fatalError() }
         let uv: [SIMD2<Float>] = [[0, 0], [0, 1], [1, 1], [1, 0]]
@@ -960,7 +960,7 @@ extension MutableMeshProtocol where Vector == SIMD3<Float> {
     /// polygons around each vertex, but not across a crease: two adjacent polygons are
     /// smoothed together only when the cosine of the angle between them is at least `maxCosine`.
     /// With `replace` false, corners that already have a normal are left alone.
-    func computeNormals(angle maxCosine: Float, replace: Bool) {
+    public func computeNormals(angle maxCosine: Float, replace: Bool) {
         func set(_ norm: SIMD3<Float>, point: Int, polygon id: Int) {
             if replace || lookup(.normal, for: point, polygon: id) == nil {
                 store(.normal, norm, for: point, polygon: id)
@@ -1014,7 +1014,7 @@ extension MutableMeshProtocol where Vector == SIMD3<Float> {
         }
     }
 
-    func projectUVs(on polySet: Set<Int>, _ proj: (SIMD3<Float>) -> SIMD2<Float>) {
+    public func projectUVs(on polySet: Set<Int>, _ proj: (SIMD3<Float>) -> SIMD2<Float>) {
         var pointSet: Set<Int> = []
         for id in polySet {
             pointSet.formUnion(polygon(id))
@@ -1031,7 +1031,7 @@ extension MutableMeshProtocol where Vector == SIMD3<Float> {
 extension EditOverlayMesh where Base.Vector == SIMD3<Float> {
 
     /// One step of Catmull-Clark subdivision, including the standard boundary rules for open meshes.
-    func ccSubdivide() {
+    public func ccSubdivide() {
         var pointToEdges: [Int: Set<Ref.Edge>] = [:]
         var facePoints: [Int: Int] = [:]
         for (id, poly) in base.enumeratedPolygons() {
@@ -1085,3 +1085,5 @@ extension EditOverlayMesh where Base.Vector == SIMD3<Float> {
         }
     }
 }
+
+extension MeshAdjacency.PolygonAdjacent: Sendable where Key: Sendable {}

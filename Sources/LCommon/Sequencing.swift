@@ -1,6 +1,10 @@
 
 public struct SpawnerSequence<I>: Sequence where I: IteratorProtocol {
-    let spawn: () -> I
+    private let spawn: () -> I
+
+    public init(spawn: @escaping () -> I) {
+        self.spawn = spawn
+    }
 
     public func makeIterator() -> I {
         spawn()
@@ -8,8 +12,8 @@ public struct SpawnerSequence<I>: Sequence where I: IteratorProtocol {
 }
 
 public struct IndexBasedSequence<Element>: Sequence {
-    let step: Int
-    let body: (Int) -> Element?
+    private let step: Int
+    private let body: (Int) -> Element?
 
     public init(step: Int = 1, body: @escaping (Int) -> Element?) {
         self.step = step
@@ -17,9 +21,9 @@ public struct IndexBasedSequence<Element>: Sequence {
     }
 
     public struct Iterator: IteratorProtocol {
-        let step: Int
-        let closure: (Int) -> Element?
-        var index = 0
+        fileprivate let step: Int
+        fileprivate let closure: (Int) -> Element?
+        fileprivate var index = 0
 
         public mutating func next() -> Element? {
             guard let elt = closure(index) else { return nil }
@@ -187,8 +191,8 @@ public extension Array where Element: Hashable {
  */
 public struct BestOfMany<Element, Metric> where Metric: Comparable {
     public var best: Element?
-    var bestValue: Metric? = nil
-    let isBetter: ((Element, Element) -> Bool)?
+    private var bestValue: Metric? = nil
+    private let isBetter: ((Element, Element) -> Bool)?
 
     /**
      * The optional closure compares two elements and returns true if the first is better than
@@ -242,11 +246,11 @@ public extension Sequence {
 // https://www.youtube.com/watch?v=L4xOCvELWlU
 //
 public struct PezArray<Element>: Sequence {
-    var elements: [Element] = []
-    var ids: [Int] = []
-    var idMap: [Int] = []
+    private var elements: [Element] = []
+    private var ids: [Int] = []
+    private var idMap: [Int] = []
 
-    var invariant: Bool {
+    private var invariant: Bool {
         guard ids.count == idMap.count, ids.count >= elements.count else { return false }
         var used: Set<Int> = []
         for (index, id) in ids.enumerated() {
@@ -332,3 +336,5 @@ public extension PezArray {
         self.idMap = ids
     }
 }
+
+extension PezArray: Sendable where Element: Sendable {}

@@ -1,7 +1,7 @@
-enum MeshGeneration {
+public enum MeshGeneration: Sendable {
 
     // make triangles of length `scale` pointing at the locations
-    static func makeMarkerMesh(points: [SIMD3<Float>], scale: Float) -> GeneralStoredMesh {
+    public static func makeMarkerMesh(points: [SIMD3<Float>], scale: Float) -> GeneralStoredMesh {
         let mesh = MutableMeshF()
         let random = Random()
 
@@ -18,7 +18,7 @@ enum MeshGeneration {
     }
 
     // make a faceted circle around the origin
-    static func makeRegularPolygon(num: Int, radius: Float = 1.0) -> GeneralStoredMesh {
+    public static func makeRegularPolygon(num: Int, radius: Float = 1.0) -> GeneralStoredMesh {
         let mesh = MutableMeshF()
 
         for i in 0 ..< num {
@@ -31,7 +31,7 @@ enum MeshGeneration {
     }
 
     // make a set of visible edges
-    static func makeFakeEdges(_ edges: [Ref.Edge], points: [SIMD3<Float>]) -> GeneralStoredMesh {
+    public static func makeFakeEdges(_ edges: [Ref.Edge], points: [SIMD3<Float>]) -> GeneralStoredMesh {
         let mesh = MutableMeshF()
         let rng = Random()
         for edge in edges {
@@ -58,26 +58,26 @@ enum MeshGeneration {
         return mesh.asMesh
     }
 
-    enum PlatonicSolid: CaseIterable {
+    public enum PlatonicSolid: CaseIterable, Sendable {
         case tetrahedron
         case cube
         case octahedron
         case dodecahedron
         case icosahedron
 
-        var unitEdge: GeneralStoredMesh {
+        public var unitEdge: GeneralStoredMesh {
             let p = elements
             return Self.solid(vertices: p.vertices, faces: p.faces, unitEdge: true)
         }
 
-        var unitRadius: GeneralStoredMesh {
+        public var unitRadius: GeneralStoredMesh {
             let p = elements
             return Self.solid(vertices: p.vertices, faces: p.faces, unitEdge: false)
         }
 
-        static let phi = Float((1.0 + 5.0.squareRoot()) / 2.0)
+        public static let phi = Float((1.0 + 5.0.squareRoot()) / 2.0)
 
-        var elements: (vertices: [SIMD3<Float>], faces: [[Int]]) {
+        public var elements: (vertices: [SIMD3<Float>], faces: [[Int]]) {
             switch self {
             case .tetrahedron:
                 return ([
@@ -156,7 +156,7 @@ enum MeshGeneration {
             }
         }
 
-        static func solid(vertices: [SIMD3<Float>], faces: [[Int]], unitEdge: Bool) -> GeneralStoredMesh {
+        public static func solid(vertices: [SIMD3<Float>], faces: [[Int]], unitEdge: Bool) -> GeneralStoredMesh {
             let ref = unitEdge ? vertices[faces[0][0]] - vertices[faces[0][1]] : vertices[0]
             let scale = 1 / ref.length
             let points: [SIMD3<Float>] = vertices.map { $0 * scale }
@@ -177,7 +177,7 @@ enum MeshGeneration {
     }
 
     // 3D plot of 2D function
-    static func plotSurface(
+    public static func plotSurface(
         lo: SIMD2<Float>,
         hi: SIMD2<Float>,
         div: Int,
@@ -208,7 +208,7 @@ enum MeshGeneration {
     }
 
     // plot a classic sinc fucntion
-    static func sinc(div: Int, size: Float = 4) -> QuadMesh {
+    public static func sinc(div: Int, size: Float = 4) -> QuadMesh {
         plotSurface(
             lo: [-size, -size],
             hi: [size, size],

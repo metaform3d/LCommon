@@ -1,21 +1,26 @@
 
-protocol IBoxVector: IntegerVector {
+public protocol IBoxVector: IntegerVector {
     associatedtype IScalar: SignedInteger & FixedWidthInteger
     static func infinite(_ val: Int) -> Self
     subscript(index: Int) -> IScalar { get set }
 }
 
-struct IBox<Vector: IBoxVector> {
-    let lo: Vector
-    let hi: Vector
+public struct IBox<Vector: IBoxVector> {
+    public let lo: Vector
+    public let hi: Vector
 
-    static var empty: IBox {
+    public init(lo: Vector, hi: Vector) {
+        self.lo = lo
+        self.hi = hi
+    }
+
+    public static var empty: IBox {
         .init(lo: Vector.infinite(1), hi: Vector.infinite(-1))
     }
 
-    static var dimensions: Range<Int> { (0 ..< Vector.dimension) }
+    public static var dimensions: Range<Int> { (0 ..< Vector.dimension) }
 
-    static func lower(_ base: Vector, by pos: Vector) -> Vector {
+    public static func lower(_ base: Vector, by pos: Vector) -> Vector {
         var result = base
         for i in IBox.dimensions {
             if pos[i] < result[i] { result[i] = pos[i] }
@@ -23,7 +28,7 @@ struct IBox<Vector: IBoxVector> {
         return result
     }
 
-    static func raise(_ base: Vector, by pos: Vector) -> Vector {
+    public static func raise(_ base: Vector, by pos: Vector) -> Vector {
         var result = base
         for i in IBox.dimensions {
             if pos[i] > result[i] { result[i] = pos[i] }
@@ -31,21 +36,21 @@ struct IBox<Vector: IBoxVector> {
         return result
     }
 
-    func adding(_ pos: Vector) -> IBox {
+    public func adding(_ pos: Vector) -> IBox {
         .init(
             lo: IBox.lower(lo, by: pos),
             hi: IBox.raise(hi, by: pos)
         )
     }
 
-    func union(_ other: IBox) -> IBox {
+    public func union(_ other: IBox) -> IBox {
         .init(
             lo: IBox.lower(lo, by: other.lo),
             hi: IBox.raise(hi, by: other.hi)
         )
     }
 
-    func contains(_ pos: Vector) -> Bool {
+    public func contains(_ pos: Vector) -> Bool {
         for i in IBox.dimensions {
             if pos[i] < lo[i] || pos[i] > hi[i] {
                 return false
@@ -54,7 +59,7 @@ struct IBox<Vector: IBoxVector> {
         return true
     }
 
-    func intersects(_ other: IBox) -> Bool {
+    public func intersects(_ other: IBox) -> Bool {
         for i in IBox.dimensions {
             if lo[i] > other.hi[i] || hi[i] < other.lo[i] {
                 return false
@@ -63,7 +68,7 @@ struct IBox<Vector: IBoxVector> {
         return true
     }
 
-    var extent: Vector {
+    public var extent: Vector {
         var result = hi
         for i in IBox.dimensions {
             result[i] = hi[i] - lo[i]
@@ -71,7 +76,7 @@ struct IBox<Vector: IBoxVector> {
         return result
     }
 
-    var center2: Vector {
+    public var center2: Vector {
         var result = hi
         for i in IBox.dimensions {
             result[i] = hi[i] + lo[i]
@@ -79,7 +84,7 @@ struct IBox<Vector: IBoxVector> {
         return result
     }
 
-    var padded: Self {
+    public var padded: Self {
         var padLo = lo
         var padHi = hi
         for i in IBox.dimensions {
@@ -89,7 +94,7 @@ struct IBox<Vector: IBoxVector> {
         return .init(lo: padLo, hi: padHi)
     }
 
-    var minDimension: Int {
+    public var minDimension: Int {
         var min = -1
         var size = Vector.infinite(1)[0]
         for i in IBox.dimensions {
@@ -102,7 +107,7 @@ struct IBox<Vector: IBoxVector> {
         return min
     }
 
-    var maxDimension: Int {
+    public var maxDimension: Int {
         var max = -1
         var size = Vector.infinite(-1)[0]
         for i in IBox.dimensions {
@@ -118,7 +123,7 @@ struct IBox<Vector: IBoxVector> {
 
 extension IBox {
 
-    init(bounding list: [Vector]) {
+    public init(bounding list: [Vector]) {
         guard !list.isEmpty else { self = .empty; return }
         var min = list[0]
         var max = list[0]
@@ -129,7 +134,7 @@ extension IBox {
         self.init(lo: min, hi: max)
     }
 
-    init(fitting: some Sequence<Vector>) {
+    public init(fitting: some Sequence<Vector>) {
         var box = IBox.empty
         for p in fitting {
             box = box.adding(p)
@@ -137,15 +142,15 @@ extension IBox {
         self = box
     }
 
-    init(_ list: Vector ...) {
+    public init(_ list: Vector ...) {
         self.init(bounding: list)
     }
 }
 
 extension SIMD2: IBoxVector where Scalar: SignedInteger & FixedWidthInteger {
-    typealias IScalar = SIMD2.Scalar
+    public typealias IScalar = SIMD2.Scalar
 
-    static func infinite(_ val: Int) -> Self {
+    public static func infinite(_ val: Int) -> Self {
         val > 0
         ? .init(IScalar.max, IScalar.max)
         : .init(IScalar.min, IScalar.min)
@@ -153,31 +158,31 @@ extension SIMD2: IBoxVector where Scalar: SignedInteger & FixedWidthInteger {
 }
 
 extension SIMD3: IBoxVector where Scalar: SignedInteger & FixedWidthInteger {
-    typealias IScalar = SIMD3.Scalar
+    public typealias IScalar = SIMD3.Scalar
 
-    static func infinite(_ val: Int) -> Self {
+    public static func infinite(_ val: Int) -> Self {
         val > 0
         ? .init(IScalar.max, IScalar.max, IScalar.max)
         : .init(IScalar.min, IScalar.min, IScalar.min)
     }
 }
 
-struct BVH<Vec: IBoxVector, Element> {
-    typealias Box = IBox<Vec>
+public struct BVH<Vec: IBoxVector, Element> {
+    public typealias Box = IBox<Vec>
 
-    let elements: [Element]
-    let nodes: [Node]
+    public let elements: [Element]
+    private let nodes: [Node]
 
-    enum Payload {
+    private enum Payload {
         case leaf(Int)
         case split(Int)
     }
-    struct Node {
+    private struct Node {
         let box: Box
         let content: Payload
     }
 
-    init(_ list: [Element], _ boxFunc: (Element) -> Box) {
+    public init(_ list: [Element], _ boxFunc: (Element) -> Box) {
         self.elements = list
         guard !list.isEmpty else {
             self.nodes = []
@@ -218,7 +223,7 @@ struct BVH<Vec: IBoxVector, Element> {
         self.nodes = nodes
     }
 
-    func forEachPair(_ op: (Element, Element) -> Void) {
+    public func forEachPair(_ op: (Element, Element) -> Void) {
         func find(_ index: Int) {
             switch nodes[index].content {
             case .split(let subIndex):
@@ -255,3 +260,6 @@ struct BVH<Vec: IBoxVector, Element> {
         find(0)
     }
 }
+
+extension IBox: Sendable where Vector: Sendable {}
+
