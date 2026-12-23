@@ -59,6 +59,11 @@ transforms (`Mat3`, `Mat4`, `Quat`), colors, JSON, random numbers and animation.
 - Optimisation: gradient descent (`ContinuousVectorModel`), genetic selection (`GenePool`) and
   simulated annealing (`AnnealableState`), including a parallel annealer that evaluates
   independent changes concurrently.
+- Symbolic expressions (`Symbolic`): simplification and partial derivatives, plus linear models
+  (fully connected, valid convolution) that compile to fast evaluators over arrays.
+- Neural networks (`NeuralNetwork`): layers built from symbolic linear models, with tanh, sigmoid and
+  ReLU activations. Train by minibatch gradient descent on mean squared error, or mutate for
+  evolutionary search.
 - Running statistics: mean and standard deviation, and exponential moving averages.
 - Gregorian calendar helpers: leap years, days per month and year, the weekday of January 1.
 
