@@ -18,10 +18,22 @@ public protocol NeuralLayer: Sendable {
      */
     func backward(input: [Float], output: [Float], outputGradient: [Float],
                   parameterGradient: inout [Float]) -> [Float]
+
+    /// Subtract `rate * gradient` from the parameters. The default goes through `parameters`.
+    mutating func applyGradient(_ gradient: [Float], rate: Float)
 }
 
 extension NeuralLayer {
     public var parameterCount: Int { parameters.count }
+
+    public mutating func applyGradient(_ gradient: [Float], rate: Float) {
+        var params = parameters
+        precondition(gradient.count == params.count, "gradient has the wrong size")
+        for j in params.indices {
+            params[j] -= rate * gradient[j]
+        }
+        parameters = params
+    }
 }
 
 // MARK: - Layers
@@ -70,6 +82,72 @@ public struct SymbolicLayer: NeuralLayer {
         parameterGradientEval.evaluate(sources: input, weights: outputGradient,
                                        into: &parameterGradient, accumulate: true)
         return inputGradientEval.evaluate(sources: parameters, weights: outputGradient)
+    }
+}
+
+/**
+ * A fully connected layer stored as a weight matrix (outputs × inputs) and a bias vector:
+ * `y = W x + b`. Computes the same function as `SymbolicLayer.fullyConnected`, much faster for
+ * large layers. Parameters are ordered as the bias, then the weights in row-major order.
+ */
+public struct DenseLayer: NeuralLayer {
+    public var weights: Matrix<Float>
+    public var bias: [Float]
+
+    public init(weights: Matrix<Float>, bias: [Float]) {
+        precondition(bias.count == weights.rows, "bias needs one value per output")
+        self.weights = weights.contiguous()
+        self.bias = bias
+    }
+
+    /// Parameters start uniform in ±`scale`, which defaults to `sqrt(3 / inputs)`.
+    public init(inputs: Int, outputs: Int, random: Random = Random(), scale: Float? = nil) {
+        let s = scale ?? maths.sqrt(3 / Float(max(inputs, 1)))
+        let bias = (0 ..< outputs).map { _ in random.centered(s) }
+        self.init(weights: .random(rows: outputs, columns: inputs, scale: s, random: random), bias: bias)
+    }
+
+    public var inputCount: Int? { weights.columns }
+    public var outputCount: Int? { weights.rows }
+
+    public var parameters: [Float] {
+        get { bias + weights.values }
+        set {
+            precondition(newValue.count == bias.count + weights.count, "expected \(bias.count + weights.count) parameters")
+            bias = Array(newValue[0 ..< bias.count])
+            weights = Matrix(rows: weights.rows, columns: weights.columns, values: Array(newValue[bias.count...]))
+        }
+    }
+
+    public func forward(_ input: [Float]) -> [Float] {
+        var y = weights * input
+        for i in y.indices { y[i] += bias[i] }
+        return y
+    }
+
+    public func backward(input: [Float], output: [Float], outputGradient: [Float],
+                         parameterGradient: inout [Float]) -> [Float] {
+        let n = bias.count, m = weights.columns
+        precondition(parameterGradient.count == n + n * m, "parameterGradient has the wrong size")
+        parameterGradient.withUnsafeMutableBufferPointer { pg in
+            input.withUnsafeBufferPointer { x in
+                for i in 0 ..< n {
+                    let g = outputGradient[i]
+                    pg[i] += g
+                    Matrix<Float>.axpy(pg.baseAddress! + n + i * m, x.baseAddress!, g, m)
+                }
+            }
+        }
+        return weights.transposed() * outputGradient
+    }
+
+    public mutating func applyGradient(_ gradient: [Float], rate: Float) {
+        let n = bias.count
+        precondition(gradient.count == n + weights.count, "gradient has the wrong size")
+        for i in 0 ..< n { bias[i] -= rate * gradient[i] }
+        weights.storage.withUnsafeMutableBufferPointer { w in
+            for k in w.indices { w[k] -= rate * gradient[n + k] }
+        }
     }
 }
 
@@ -239,11 +317,7 @@ public struct NeuralNetwork: Sendable {
     public mutating func train(batch: [TrainingSample], rate: Float) -> Float {
         let (loss, gradients) = gradient(for: batch)
         for i in layers.indices where !gradients[i].isEmpty {
-            var params = layers[i].parameters
-            for j in params.indices {
-                params[j] -= rate * gradients[i][j]
-            }
-            layers[i].parameters = params
+            layers[i].applyGradient(gradients[i], rate: rate)
         }
         return loss
     }

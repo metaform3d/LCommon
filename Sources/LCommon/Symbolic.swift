@@ -317,12 +317,22 @@ extension Symbolic {
             Evaluator(expressions: outputs, sources: inputs, weights: parameterNames, results: outputNames)
         }
 
+        /// dE/dp = Σ dy/dp * dE/dy for each name, built in one pass over the expanded outputs: each
+        /// occurrence of p in a monomial contributes the rest of that monomial times dE/dy. Differentiating
+        /// every output by every name instead takes time proportional to the fourth power of a dense layer's width.
         private func errorGradients(for names: [String]) -> [(name: String, expression: Symbolic)] {
-            let dEdY = gradientNames.map { Symbolic.variable($0) }
-            return names.map { p in
-                let dYdP = outputs.map { $0.expression.partialDerivative(p) }
-                return (name: p, expression: dotProduct(dYdP, dEdY))
+            let wanted = Set(names)
+            var terms: [String: [Symbolic]] = [:]
+            for (output, gradient) in zip(outputs, gradientNames) {
+                for monomial in output.expression.monomials() {
+                    for (i, symbol) in monomial.enumerated() where wanted.contains(symbol) {
+                        var factors = monomial.map { Symbolic.variable($0) }
+                        factors[i] = .variable(gradient)
+                        terms[symbol, default: []].append(.product(factors))
+                    }
+                }
             }
+            return names.map { (name: $0, expression: Symbolic.sum(terms[$0] ?? []).simplified()) }
         }
 
         /// One output per parameter: dE/dp = Σ dy/dp * dE/dy. Inputs stay inputs; the gradients are its parameters.
