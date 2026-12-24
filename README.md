@@ -64,7 +64,8 @@ transforms (`Mat3`, `Mat4`, `Quat`), colors, JSON, random numbers and animation.
 - Symbolic expressions (`Symbolic`): simplification and partial derivatives, plus linear models
   (fully connected, valid convolution) that compile to fast evaluators over arrays.
 - Neural networks (`NeuralNetwork`): fully connected layers as a weight matrix (`DenseLayer`) or
-  from any symbolic linear model (`SymbolicLayer`), with tanh, sigmoid and ReLU activations.
+  from any symbolic linear model (`SymbolicLayer`), with tanh, sigmoid and ReLU activations and
+  dropout (`DropoutLayer`).
   Train by minibatch gradient descent on mean squared error, or mutate for evolutionary search.
 - Running statistics: mean and standard deviation, and exponential moving averages.
 - Gregorian calendar helpers: leap years, days per month and year, the weekday of January 1.

@@ -10,13 +10,22 @@ public protocol NeuralLayer: Sendable {
     /// Trainable parameters, in the layer's own order.
     var parameters: [Float] { get set }
 
+    /// The forward pass for inference.
     func forward(_ input: [Float]) -> [Float]
 
     /**
-     * Backpropagate through the layer. `input` and `output` are from the forward pass and
-     * `outputGradient` is dE/d(output). Add dE/d(parameter) to `parameterGradient` and return dE/d(input).
+     * The forward pass during training, for layers that behave differently then (such as dropout).
+     * Returns the output and any per-sample state `backward` needs. The default calls `forward` and
+     * returns no state.
      */
-    func backward(input: [Float], output: [Float], outputGradient: [Float],
+    func trainingForward(_ input: [Float], random: Random) -> (output: [Float], state: [Float])
+
+    /**
+     * Backpropagate through the layer. `input`, `output` and `state` are from the forward pass; `state`
+     * is empty if it was `forward` rather than `trainingForward`. `outputGradient` is dE/d(output).
+     * Add dE/d(parameter) to `parameterGradient` and return dE/d(input).
+     */
+    func backward(input: [Float], output: [Float], state: [Float], outputGradient: [Float],
                   parameterGradient: inout [Float]) -> [Float]
 
     /// Subtract `rate * gradient` from the parameters. The default goes through `parameters`.
@@ -25,6 +34,17 @@ public protocol NeuralLayer: Sendable {
 
 extension NeuralLayer {
     public var parameterCount: Int { parameters.count }
+
+    public func trainingForward(_ input: [Float], random: Random) -> (output: [Float], state: [Float]) {
+        (forward(input), [])
+    }
+
+    /// Backpropagate after an inference-mode `forward`, with no state.
+    public func backward(input: [Float], output: [Float], outputGradient: [Float],
+                         parameterGradient: inout [Float]) -> [Float] {
+        backward(input: input, output: output, state: [], outputGradient: outputGradient,
+                 parameterGradient: &parameterGradient)
+    }
 
     public mutating func applyGradient(_ gradient: [Float], rate: Float) {
         var params = parameters
@@ -77,7 +97,7 @@ public struct SymbolicLayer: NeuralLayer {
         forwardEval.evaluate(sources: input, weights: parameters)
     }
 
-    public func backward(input: [Float], output: [Float], outputGradient: [Float],
+    public func backward(input: [Float], output: [Float], state: [Float], outputGradient: [Float],
                          parameterGradient: inout [Float]) -> [Float] {
         parameterGradientEval.evaluate(sources: input, weights: outputGradient,
                                        into: &parameterGradient, accumulate: true)
@@ -125,7 +145,7 @@ public struct DenseLayer: NeuralLayer {
         return y
     }
 
-    public func backward(input: [Float], output: [Float], outputGradient: [Float],
+    public func backward(input: [Float], output: [Float], state: [Float], outputGradient: [Float],
                          parameterGradient: inout [Float]) -> [Float] {
         let n = bias.count, m = weights.columns
         precondition(parameterGradient.count == n + n * m, "parameterGradient has the wrong size")
@@ -203,9 +223,47 @@ public struct ActivationLayer: NeuralLayer {
         input.map(function.value)
     }
 
-    public func backward(input: [Float], output: [Float], outputGradient: [Float],
+    public func backward(input: [Float], output: [Float], state: [Float], outputGradient: [Float],
                          parameterGradient: inout [Float]) -> [Float] {
         zip(input, outputGradient).map { function.derivative($0) * $1 }
+    }
+}
+
+/**
+ * Dropout: while training, each unit is zeroed with probability `rate` and the survivors are scaled by
+ * `1 / (1 - rate)`, so the expected output equals the input. At inference it passes values through.
+ * Discourages units from depending on each other, which reduces overfitting.
+ */
+public struct DropoutLayer: NeuralLayer {
+    /// Fraction of units dropped on each training pass.
+    public let rate: Float
+
+    public init(rate: Float) {
+        precondition(rate >= 0 && rate < 1, "dropout rate must be in 0..<1")
+        self.rate = rate
+    }
+
+    public var inputCount: Int? { nil }
+    public var outputCount: Int? { nil }
+    public var parameters: [Float] {
+        get { [] }
+        set { precondition(newValue.isEmpty, "dropout layers have no parameters") }
+    }
+
+    public func forward(_ input: [Float]) -> [Float] { input }
+
+    /// The state is the mask: 0 for a dropped unit, `1 / (1 - rate)` for a kept one.
+    public func trainingForward(_ input: [Float], random: Random) -> (output: [Float], state: [Float]) {
+        let scale = 1 / (1 - rate)
+        let mask = input.map { _ in random.uniform() < rate ? 0 : scale }
+        return (zip(input, mask).map(*), mask)
+    }
+
+    public func backward(input: [Float], output: [Float], state: [Float], outputGradient: [Float],
+                         parameterGradient: inout [Float]) -> [Float] {
+        guard !state.isEmpty else { return outputGradient }
+        precondition(state.count == outputGradient.count, "dropout mask has the wrong size")
+        return zip(outputGradient, state).map(*)
     }
 }
 
@@ -280,19 +338,30 @@ public struct NeuralNetwork: Sendable {
 
     /**
      * The mean squared error over `batch` and its gradient with respect to each layer's parameters.
+     * With a `random` source the layers run in training mode (dropout active), and the loss is the
+     * training loss; without one they run as at inference, which is deterministic.
      */
-    public func gradient(for batch: [TrainingSample]) -> (loss: Float, gradients: [[Float]]) {
+    public func gradient(for batch: [TrainingSample], random: Random? = nil) -> (loss: Float, gradients: [[Float]]) {
         var gradients = layers.map { [Float](repeating: 0, count: $0.parameterCount) }
         guard !batch.isEmpty else { return (0, gradients) }
         let outputs = Float(batch.count * batch[0].target.count)
         var total: Float = 0
 
         for sample in batch {
-            // forward, keeping each layer's input
+            // forward, keeping each layer's input and state
             var activations = [sample.input]
+            var states: [[Float]] = []
             activations.reserveCapacity(layers.count + 1)
+            states.reserveCapacity(layers.count)
             for layer in layers {
-                activations.append(layer.forward(activations.last!))
+                if let random {
+                    let (output, state) = layer.trainingForward(activations.last!, random: random)
+                    activations.append(output)
+                    states.append(state)
+                } else {
+                    activations.append(layer.forward(activations.last!))
+                    states.append([])
+                }
             }
             let y = activations.last!
             precondition(y.count == sample.target.count, "target has the wrong width")
@@ -303,7 +372,7 @@ public struct NeuralNetwork: Sendable {
                 return 2 * (a - t) / outputs
             }
             for i in layers.indices.reversed() {
-                grad = layers[i].backward(input: activations[i], output: activations[i + 1],
+                grad = layers[i].backward(input: activations[i], output: activations[i + 1], state: states[i],
                                           outputGradient: grad, parameterGradient: &gradients[i])
             }
         }
@@ -311,11 +380,12 @@ public struct NeuralNetwork: Sendable {
     }
 
     /**
-     * One step of gradient descent on `batch`. Returns the loss before the step.
+     * One step of gradient descent on `batch`, with layers in training mode. Returns the training loss
+     * before the step.
      */
     @discardableResult
-    public mutating func train(batch: [TrainingSample], rate: Float) -> Float {
-        let (loss, gradients) = gradient(for: batch)
+    public mutating func train(batch: [TrainingSample], rate: Float, random: Random = Random()) -> Float {
+        let (loss, gradients) = gradient(for: batch, random: random)
         for i in layers.indices where !gradients[i].isEmpty {
             layers[i].applyGradient(gradients[i], rate: rate)
         }
@@ -324,7 +394,7 @@ public struct NeuralNetwork: Sendable {
 
     /**
      * Train for some number of passes over `samples`, shuffled into batches of `batchSize` each epoch.
-     * Returns the mean batch loss of the last epoch.
+     * Returns the mean batch training loss of the last epoch.
      */
     @discardableResult
     public mutating func train(samples: [TrainingSample], epochs: Int, batchSize: Int = 32,
@@ -338,7 +408,7 @@ public struct NeuralNetwork: Sendable {
             var start = 0
             while start < order.count {
                 let end = min(start + batchSize, order.count)
-                total += train(batch: Array(order[start ..< end]), rate: rate)
+                total += train(batch: Array(order[start ..< end]), rate: rate, random: random)
                 batches += 1
                 start = end
             }

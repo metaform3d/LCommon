@@ -175,3 +175,93 @@ import Testing
         #expect(changed.count == 1)
     }
 }
+
+@Suite struct DropoutTests {
+    @Test func inferencePassesThrough() {
+        let layer = DropoutLayer(rate: 0.5)
+        let x: [Float] = [1, -2, 0, 3]
+        #expect(layer.forward(x) == x)
+        var pg: [Float] = []
+        #expect(layer.backward(input: x, output: x, outputGradient: [1, 2, 3, 4], parameterGradient: &pg) == [1, 2, 3, 4])
+    }
+
+    @Test func trainingDropsAndScales() {
+        let layer = DropoutLayer(rate: 0.25)
+        let x = [Float](repeating: 2, count: 10_000)
+        let (y, mask) = layer.trainingForward(x, random: Random(seed: 3))
+        let dropped = y.filter { $0 == 0 }.count
+        #expect(abs(Float(dropped) / Float(x.count) - 0.25) < 0.02)
+        // survivors scaled so the mean is preserved
+        #expect(y.allSatisfy { $0 == 0 || abs($0 - 2 / 0.75) < 1e-5 })
+        let mean = y.reduce(0, +) / Float(y.count)
+        #expect(abs(mean - 2) < 0.05)
+        #expect(zip(y, mask).allSatisfy { $0 == 2 * $1 })
+    }
+
+    /// The mask, not the output, decides the gradient, so a kept input of exactly zero still passes it.
+    @Test func backwardUsesMask() {
+        let layer = DropoutLayer(rate: 0.5)
+        let x: [Float] = [0, 0, 1, 1]
+        let mask: [Float] = [0, 2, 0, 2]
+        let y = zip(x, mask).map(*)
+        var pg: [Float] = []
+        let g = layer.backward(input: x, output: y, state: mask, outputGradient: [1, 1, 1, 1], parameterGradient: &pg)
+        #expect(g == [0, 2, 0, 2])
+    }
+
+    @Test func zeroRateIsIdentity() {
+        let layer = DropoutLayer(rate: 0)
+        let x: [Float] = [1, 2, 3]
+        #expect(layer.trainingForward(x, random: Random(seed: 1)).output == x)
+    }
+
+    /// With a seeded random source the masks are fixed, so the training loss is a smooth function of the
+    /// parameters and backprop should match its finite differences.
+    @Test func gradientWithDropoutMatchesNumeric() {
+        let random = Random(seed: 8)
+        let net = NeuralNetwork(layers: [
+            DenseLayer(inputs: 3, outputs: 6, random: random),
+            ActivationLayer(.tanh),
+            DropoutLayer(rate: 0.3),
+            DenseLayer(inputs: 6, outputs: 2, random: random),
+        ])
+        let batch = (0 ..< 4).map { _ in
+            TrainingSample(input: (0 ..< 3).map { _ in random.centered() },
+                           target: (0 ..< 2).map { _ in random.centered() })
+        }
+        func trainingLoss(_ n: NeuralNetwork) -> Float { n.gradient(for: batch, random: Random(seed: 99)).loss }
+
+        let analytic = net.gradient(for: batch, random: Random(seed: 99)).gradients.flatMap { $0 }
+        // dropout really is active: training and inference gradients differ
+        #expect(analytic != net.gradient(for: batch).gradients.flatMap { $0 })
+
+        let params = net.parameters
+        let eps: Float = 1e-2
+        for i in params.indices {
+            var plus = net, minus = net
+            var p = params
+            p[i] += eps
+            plus.parameters = p
+            p[i] -= 2 * eps
+            minus.parameters = p
+            let numeric = (trainingLoss(plus) - trainingLoss(minus)) / (2 * eps)
+            #expect(abs(numeric - analytic[i]) < 2e-3, "parameter \(i): \(numeric) vs \(analytic[i])")
+        }
+    }
+
+    @Test func trainsWithDropout() {
+        let random = Random(seed: 2)
+        var net = NeuralNetwork(layers: [
+            DenseLayer(inputs: 2, outputs: 16, random: random),
+            ActivationLayer(.tanh),
+            DropoutLayer(rate: 0.1),
+            DenseLayer(inputs: 16, outputs: 1, random: random),
+        ])
+        net.train(samples: NeuralTests.xor, epochs: 3000, batchSize: 4, rate: 0.1, random: random)
+        // judged at inference, with dropout off
+        #expect(net.loss(on: NeuralTests.xor) < 0.02)
+        for sample in NeuralTests.xor {
+            #expect(abs(net.evaluate(sample.input)[0] - sample.target[0]) < 0.25)
+        }
+    }
+}
