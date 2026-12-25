@@ -67,12 +67,21 @@ transforms (`Mat3`, `Mat4`, `Quat`), colors, JSON, random numbers and animation.
   from any symbolic linear model (`SymbolicLayer`), with tanh, sigmoid and ReLU activations and
   dropout (`DropoutLayer`).
   Train by minibatch gradient descent on mean squared error, or mutate for evolutionary search.
+- Order statistics without sorting: `nthSmallest`, `quantile` and `median` in average O(n).
+- `clamped(to:)`, `wrapped(into:)` (like an angle into `0 ..< 360`) and `blend` for scalars and SIMD vectors.
 - Running statistics: mean and standard deviation, and exponential moving averages.
 - Gregorian calendar helpers: leap years, days per month and year, the weekday of January 1.
 
+### Text output
+- Fixed-decimal number formatting and aligned number columns, without Foundation.
+- Padding, alignment and side-by-side columns of lines.
+- `Histogram`: text bar charts of integer or real samples, with round bin widths chosen
+  automatically by `Histogram.distribution(of:)`.
+- Tree diagrams of any structure, via `TreeDescribable` or a closure.
+
 ### Collections and sequences
 - Sequences built from a closure or an index function; `enumerated` over custom sequences.
-- `BestOfMany` keeps the best element by a metric; quick-select, soft-max choice, duplicate
+- `BestOfMany` keeps the best element by a metric; soft-max choice, duplicate
   removal and permutations.
 - `PezArray`: an array with stable ids that survive deletions.
 - Copy-on-edit overlays (`ArrayOverride`, `DictionaryOverride`, `PezArrayOverride`) that record

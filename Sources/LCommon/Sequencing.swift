@@ -37,56 +37,6 @@ public struct IndexBasedSequence<Element>: Sequence {
     }
 }
 
-public extension MutableCollection where Self: RandomAccessCollection, Element: Comparable {
-
-    /// Finds the k-th smallest element in the collection.
-    /// - Parameter k: The 0-based offset of the element to find (0 is the minimum).
-    /// - Returns: The k-th smallest element, or nil if k is out of bounds.
-    mutating func quickSelect(k: Int) -> Element? {
-        guard k >= 0 && k < count else { return nil }
-
-        var left = startIndex
-        var right = index(before: endIndex)
-
-        let targetIndex = index(startIndex, offsetBy: k)
-
-        while left <= right {
-            let pivotIndex = partition(low: left, high: right)
-
-            if pivotIndex == targetIndex {
-                return self[pivotIndex]
-            } else if pivotIndex > targetIndex {
-                right = index(before: pivotIndex)
-            } else {
-                left = index(after: pivotIndex)
-            }
-        }
-
-        return nil
-    }
-
-    private mutating func partition(low: Index, high: Index) -> Index {
-        let dist = distance(from: low, to: high)
-        let randomOffset = Int.random(in: 0...dist)
-        let randomIndex = index(low, offsetBy: randomOffset)
-        swapAt(randomIndex, high)
-
-        let pivot = self[high]
-        var i = low
-        var j = low
-        while j < high {
-            if self[j] <= pivot {
-                swapAt(i, j)
-                formIndex(after: &i)
-            }
-            formIndex(after: &j)
-        }
-
-        swapAt(i, high)
-        return i
-    }
-}
-
 public extension Sequence where Element: BinaryFloatingPoint {
 
     var meanSquare: Element {
